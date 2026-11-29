@@ -51,12 +51,22 @@ def pure_sync_url(value: str | None) -> URL:
 def async_url(value: str | URL, override: str | None = None) -> URL:
     """Derive the async route while retaining authentication, endpoint and query."""
     url = _parse(override if override is not None else value)
+
     if override is not None:
         if url.drivername != "cubrid+aiopycubrid":
             raise ValueError("CUBRID_TEST_AURL must use cubrid+aiopycubrid")
+
+        if not url.database:
+            raise ValueError("An explicit async CUBRID URL must include a database")
+
         return url
+
     if url.drivername not in {"cubrid", "cubrid+pycubrid", "cubrid+aiopycubrid"}:
         raise ValueError("A CUBRID test URL is required to derive the async route")
+
+    if not url.database:
+        raise ValueError("A CUBRID URL used to derive the async route must include a database")
+
     return url.set(drivername="cubrid+aiopycubrid")
 
 
