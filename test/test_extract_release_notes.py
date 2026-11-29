@@ -71,6 +71,16 @@ def test_existing_compare_link_is_not_duplicated(tmp_path: Path) -> None:
     assert "**Full Changelog**" not in notes(tmp_path)
 
 
+def test_unrelated_compare_link_does_not_suppress_footer(tmp_path: Path) -> None:
+    """A compare URL for another repo is not this release's canonical link."""
+    linked = SECTION + "\nSee https://github.com/other/project/compare/v9...v10\n"
+    assert extract(tmp_path, CHANGELOG.replace(SECTION, linked), "v1.2.0").returncode == 0
+    out = notes(tmp_path)
+    assert "https://github.com/other/project/compare/v9...v10" in out
+    assert out.count("**Full Changelog**") == 1
+    assert out.endswith(LINK + "v1.1.0...v1.2.0\n")
+
+
 def test_missing_section_still_fails_closed(tmp_path: Path) -> None:
     result = extract(tmp_path, CHANGELOG, "v9.9.9")
     assert result.returncode == 1
