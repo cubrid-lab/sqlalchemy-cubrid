@@ -64,29 +64,29 @@ This release fixes query results, INSERT handling, and connection pooling with t
 
 ### Upgrade notes
 
-- **Deprecated type arguments** — The ignored `display_width` and `values` arguments are still accepted and may be removed in a future 1.x minor release. Remove them from type declarations ([#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
+- **types:** The ignored `display_width` and `values` arguments are still accepted and may be removed in a future 1.x minor release. Remove them from type declarations ([#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
 
-- **Source builds** — Building from source requires `setuptools>=77` ([#1113](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1113)) by @CloudCorpRecords.
+- **packaging:** Building from source requires `setuptools>=77` ([#1113](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1113)) by @CloudCorpRecords.
 
 ### Changed
 
-- **CUBRIDdb setup** — Import errors now list installation options, and the first-connect warning explains the remaining driver limitations ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
+- **connection:** Import errors now list installation options, and the first-connect warning explains the remaining driver limitations ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
 
 ### Removed
 
-- **`make check-all`** — Use `make check` instead ([#1313](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1313)) by @yeongseon.
+- **tooling:** Removed `make check-all`. Use `make check` instead ([#1313](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1313)) by @yeongseon.
 
 ### Fixed
 
-- **Pagination** — Offset queries return the requested rows with CUBRIDdb 9.3. These queries require single-statement execution with this driver ([#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
+- **pagination:** Offset queries return the requested rows with CUBRIDdb 9.3. These queries require single-statement execution with this driver ([#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
 
-- **Result types** — CUBRIDdb 9.3 now returns integer values for integer-typed and untyped `BIGINT` results, and string `'0'` in Boolean results is read as `False` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
+- **types:** CUBRIDdb 9.3 now returns integer values for integer-typed and untyped `BIGINT` results, and string `'0'` in Boolean results is read as `False` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
 
-- **INSERT and pooling** — Inserts without a generated key no longer raise a spurious error, and `pool_pre_ping=True` reuses healthy connections ([#1302](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1302), [#1304](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1304)) by @yeongseon.
+- **insert/pool:** Inserts without a generated key no longer raise a spurious error, and `pool_pre_ping=True` reuses healthy connections ([#1302](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1302), [#1304](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1304)) by @yeongseon.
 
 ### Documentation
 
-- **Help menu** — Added links to Discussions, issue reporting, and the security policy ([#1297](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1297)) by @aashnayadav (first contribution 🎉).
+- **docs:** Added links to Discussions, issue reporting, and the security policy ([#1297](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1297)) by @aashnayadav (first contribution 🎉).
 
 ## [1.12.2] - 2026-11-05
 
