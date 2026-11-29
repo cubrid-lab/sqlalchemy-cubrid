@@ -378,43 +378,33 @@ This release adds native Alembic column alterations, an explicit CUBRIDdb connec
 
 ## [1.6.0] - 2026-07-18
 
-This release strengthens schema reflection and SQLAlchemy compatibility. Primary-key and unique-constraint metadata are more reliable, with additional safeguards for changes to SQLAlchemy internals.
+Schema inspection now returns primary-key names and handles unique constraints more reliably.
 
 ### Changed
 
-- **FK reflection code extracted into testable helper (#120, PR #236)** — `_get_foreign_keys_from_ddl()` is now a standalone method. CUBRID system catalog views do not expose FK referenced-table/column metadata, so DDL parsing remains the sole FK reflection path. The extraction improves unit test isolation by @yeongseon.
+- **Foreign keys** — Reflection continues to read referenced tables and columns from SHOW CREATE TABLE. The parser has dedicated tests. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#236](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/236)) by @yeongseon.
 
 ### Fixed
 
-- **`bind_with_type` private API insulation (#231, PR #235)** — `bind_with_type()` in `_compat.py` called `element._clone()` without a guard. If SQLAlchemy renames or removes `_clone()` in a future release (e.g. 2.2+), the dialect would crash with `AttributeError`. Added `try/except AttributeError` fallback that constructs a fresh `BindParameter` with the same key, value, type, and unique flag. This path only fires if SA changes the private API; the existing `_clone()` path remains the primary code path for SA 2.0–2.1 by @yeongseon.
+- **Keys and constraints** — The inspector looks up primary-key names in _db_index. It resolves unique columns through SHOW INDEXES, excludes implicit primary and foreign-key indexes, and falls back to table DDL when needed. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#236](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/236)) by @yeongseon.
 
-- **PK constraint name reflection fixed (#120, PR #236)** — `get_pk_constraint()` queried the non-existent `db_constraint` system view (CUBRID has no such view in any version; verified against the CUBRID 10.1/11.2/11.4 official manuals), causing the PK constraint name to always be `None` in production. The query now targets `_db_index` (`is_primary_key = 1`), the authoritative system catalog for index metadata. Constraint names like `pk_users` are now correctly reflected by @yeongseon.
-
-- **Unique constraint reflection hardened via system catalog (#120, PR #236)** — `get_unique_constraints()` now queries `_db_index` (`is_unique = 1`, excluding PK/FK auto-indexes) and resolves column names via `SHOW INDEXES` as the primary path, with the DDL regex as a fallback. This eliminates brittle regex parsing when the system catalog is available, matching the proven pattern already used by `get_indexes()` by @yeongseon.
+- **Bound parameters** — If SQLAlchemy’s private clone method is unavailable, bind_with_type() creates a parameter preserving the key, value, type and unique flag. ([#231](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/231), [#235](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/235)) by @yeongseon.
 
 ### CI
 
-- **SA 2.2 canary bumped (#231, PR #235)** — the `sqlalchemy-22-canary` CI job now installs `sqlalchemy>=2.2.0b1` (was `>=2.1.0b1`, which is no longer a pre-release). Added `continue-on-error: true` so canary failures warn but don't gate PRs — pre-release breakage is expected and shouldn't block development by @yeongseon.
-
-### Tests
-
-- **646 offline tests pass** (was 641 before Sprint 2); 97% `dialect.py` coverage; integration tests pass across CUBRID 10.2–11.4 × Python 3.10–3.14.
+- **Compatibility canary** — The advisory job tries SQLAlchemy >=2.2.0b1. Its result does not gate normal builds. ([#231](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/231), [#235](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/235)) by @yeongseon.
 
 ## [1.5.1] - 2026-07-18
 
-This maintenance release makes unsupported SQLAlchemy operations fail explicitly instead of silently falling back to unexpected behavior.
+Statements that request server-side RETURNING now fail during compilation. The dialect also declares its two-phase transaction limit.
 
 ### Upgrade notes
 
-Applications that previously called `.returning()` without an immediate error must change those statements; the dialect does not provide server-side `RETURNING` support.
+- **Generated keys** — Remove .returning() from INSERT, UPDATE and DELETE statements. For a generated primary key after an eligible insert, read result.inserted_primary_key. ([#229](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/229), [#233](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/233)) by @yeongseon.
 
 ### Fixed
 
-- **Reject unsupported `RETURNING` statements** — insert, update, and delete statements using `.returning()` now raise `CompileError` rather than silently using an unrelated primary-key retrieval path. For generated primary keys, use `result.inserted_primary_key` where applicable ([#229](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/229)) by @yeongseon.
-
-- **Declare two-phase transactions unsupported** — the dialect explicitly disables two-phase commit support, allowing SQLAlchemy's compatibility tests to skip operations that CUBRID does not support through this dialect ([#230](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/230)) by @yeongseon.
-
-
+- **Unsupported operations** — Explicit RETURNING raises CompileError. The dialect declares two-phase commit unsupported so SQLAlchemy’s compatibility suite can skip those operations. ([#229](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/229), [#230](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/230), [#233](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/233)) by @yeongseon.
 
 ## [1.5.0] - 2026-05-23
 
@@ -458,19 +448,15 @@ This patch improves collection-type reflection and SQLAlchemy 2.1 compatibility,
 
 ## [1.4.2] - 2026-04-21
 
-This release improves connection-pool health checks for the synchronous and asynchronous pycubrid dialects.
+Connection pools use pycubrid’s native health check in both the synchronous and asynchronous dialects.
 
 ### Upgrade notes
 
-Applications using the `[pycubrid]` extra must meet the updated minimum driver version. The change affects connection health checks, not application SQL.
+- **Optional driver** — Installing the pycubrid extra now requires pycubrid>=1.3.2,<2.0 for both native ping interfaces. ([045c761](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/045c761bc22412d468f9853929b363be82052ac1)) by @yeongseon.
 
 ### Changed
 
-- **Faster connection health checks** — `pool_pre_ping` uses the driver's native `Connection.ping()` or `AsyncConnection.ping()` rather than a SQL query. This reduces the extra round trip needed to validate a pooled connection ([#149](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/149)) ([commit 045c761](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/045c761bc22412d468f9853929b363be82052ac1)) by @yeongseon.
-
-- **Updated pycubrid requirement** — installing the `[pycubrid]` extra now requires `pycubrid>=1.3.2,<2.0` to provide the native ping interface for both dialects ([commit 045c761](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/045c761bc22412d468f9853929b363be82052ac1)) by @yeongseon.
-
-
+- **Pool health checks** — pool_pre_ping calls Connection.ping() or AsyncConnection.ping(), avoiding the former SQL query on checkout. ([#149](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/149), [045c761](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/045c761bc22412d468f9853929b363be82052ac1)) by @yeongseon.
 
 ## [1.4.1] - 2026-04-21
 
@@ -571,176 +557,107 @@ This release improves schema reflection, SQL compilation, and Alembic migration 
 
 ## [1.2.3] - 2026-04-19
 
-This corrective release ships the 1.2.2 changes that the PyPI 1.2.2 artifact is missing. Install 1.2.3 or later instead of 1.2.2.
+Install 1.2.3 or later to obtain the reflection fixes and driver entry points missing from the 1.2.2 PyPI wheel.
 
 ### Fixed
 
-- **Corrected 1.2.2 artifact** — the `v1.2.2` tag points to the #120 merge (`6c956da`), but the PyPI 1.2.2 artifact was built from an older commit (pre-async-dialect, pre-#120 fix), so it shipped without the #120 fix and without the `cubrid.pycubrid` and `cubrid.aiopycubrid` entry points. PyPI 1.2.2 is not yanked; install 1.2.3 or later.
-
-- The `v1.2.3` tag (`c46833f`) is the `v1.2.2` tag commit plus the version bump only, so 1.2.3 ships exactly the fixes listed under [1.2.2] below.
+- **Packaged dialects** — The 1.2.3 wheel includes cubrid.pycubrid, cubrid.aiopycubrid and the reflection fixes from the 1.2.2 source tag. The 1.2.2 wheel remains available on PyPI. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon.
 
 ## [1.2.2] - 2026-04-19
 
-The intended source changes fix Alembic autogenerate reflection, but the published PyPI 1.2.2 artifact was built from an older commit: it lacks the #120 fix and the `cubrid.pycubrid` / `cubrid.aiopycubrid` entry points. **Install 1.2.3 instead.**
+Install 1.2.3 or later. The 1.2.2 PyPI wheel lacks the fixes present at this Git tag and is missing both pycubrid dialect entry points.
 
 ### Fixed
 
-- **Alembic autogenerate false-positive diffs** (#120; [PR #121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon:
-  - `get_indexes()` now filters out the implicit indexes that CUBRID auto-creates
-    for every primary-key and foreign-key constraint.  These auto-indexes
-    previously caused Alembic to emit spurious `op.drop_index` /
-    `op.create_index` operations on every `alembic check` / `revision --autogenerate`
-    run.  The dialect now batch-queries `_db_index.is_primary_key` and
-    `_db_index.is_foreign_key` (single round trip) and excludes flagged indexes
-    from the reflection result.
-  - `get_foreign_keys()` rewritten to parse `SHOW CREATE TABLE` output.  The
-    previous implementation queried the `db_constraint` view, which is **not**
-    queryable in CUBRID 11.x (despite older docs referencing it) and silently
-    returned an empty list — leaving Alembic blind to every existing FK and
-    causing it to schedule recreation on every run.
-  - `get_unique_constraints()` rewritten to parse `SHOW CREATE TABLE` output
-    for the same reason as `get_foreign_keys()`.
+- **Tagged reflection changes** — The tagged code hides implicit primary- and foreign-key indexes, and reads foreign keys and unique constraints from SHOW CREATE TABLE. This avoids unnecessary Alembic constraint and index operations. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon.
 
-- **`compare_type` for unbounded VARCHAR**: `CubridImpl.compare_type()` now treats CUBRID's `VARCHAR(1073741823)` (the physical storage for `STRING`, `CLOB`, `TEXT`, and `String` without a length) as equivalent to SQLAlchemy's `Text()`, `CLOB()`, and `String()` (no length), eliminating false-positive type-change diffs in Alembic autogenerate by @yeongseon.
+- **Tagged type comparison** — Alembic treats CUBRID’s VARCHAR(1073741823) as equivalent to unbounded String, Text or CLOB when comparing reflected columns. ([#121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon.
 
 ## [1.2.1] - 2026-04-19
 
-This patch fixes asynchronous engine creation and JSON column inserts, and expands async integration coverage.
+This patch fixes async engine creation and JSON column inserts and includes a runnable async example.
 
 ### Fixed
 
-- **Async dialect**: Add missing `get_pool_class()` override returning `AsyncAdaptedQueuePool` — `create_async_engine()` now works correctly (#116) by @yeongseon
+- **Async engines** — create_async_engine() selects AsyncAdaptedQueuePool for the async pycubrid dialect. ([#116](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/116), [#119](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/119)) by @yeongseon.
 
-- **JSON serialization**: Initialize `_json_serializer` / `_json_deserializer` attributes in `CubridDialect.__init__()` — ORM `JSON` column inserts no longer raise `AttributeError` (#117) by @yeongseon
+- **JSON inserts** — The dialect initializes the JSON serializer and deserializer so inserting an ORM object with a JSON column no longer raises AttributeError. ([#117](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/117), [#119](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/119)) by @yeongseon.
 
 ### Documentation
 
-- Async usage sample (`samples/async_basic.py`) by @yeongseon
-
-### Tests
-
-- 16 async E2E integration tests (`test/test_aio_integration.py`) by @yeongseon
+- **Async example** — samples/async_basic.py demonstrates the driver. The integration suite adds end-to-end async cases. ([#119](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/119)) by @yeongseon.
 
 ## [1.2.0] - 2026-04-18
 
-This release adds JSON columns, JSON path expressions, and typed JSON access for CUBRID 10.2 and newer.
+Applications using CUBRID 10.2 or later can declare, inspect and query JSON columns with SQLAlchemy.
 
 ### Added
 
-- **JSON type support** (CUBRID 10.2+, PR #115) by @yeongseon
-  - `JSON` type class subclassing `sqltypes.JSON`
-  - `JSONIndexType` and `JSONPathType` for path expression formatting
-    (with embedded-quote escaping per CUBRID JSON path grammar: `"` → `""`)
-  - `visit_JSON` type compiler emitting `JSON` DDL
-  - JSON path expressions via `JSON_EXTRACT` (`col["key"]`, `col[("a", "b")]`, multi-level paths with indices such as `col[("a", 1, "b")]`); for example `select(Document.payload["meta", "author"].as_string())`
-  - Typed access via `as_boolean`, `as_integer`, `as_numeric`, `as_float`, `as_string`
-    using CASE / CAST / `JSON_UNQUOTE` as appropriate
-  - JSON null → SQL NULL handling with CASE expressions for typed access
-  - `colspecs` mapping: generic `sa.JSON` → dialect `JSON`
-  - `ischema_names` mapping: `"JSON"` → `JSON` for reflection
-  - 47 offline tests (`test/test_json.py`)
+- **JSON columns** — Generic SQLAlchemy JSON maps to CUBRID JSON in DDL and reflection. Use keys, array indexes or tuple paths to compile a JSON_EXTRACT expression. Embedded quotes in keys are escaped. ([#115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon.
+
+- **Typed JSON results** — Read JSON values as booleans, integers, decimals, floats or strings. Typed access converts a JSON null into SQL NULL. ([#115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon.
 
 ### Fixed
 
-- Version consistency: synchronized `__version__` in `sqlalchemy_cubrid/__init__.py` with `pyproject.toml` (was 1.0.0 vs 1.1.0) ([PR #115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon
-
-- Removed unused imports flagged by `ruff` in `aio_pycubrid_dialect.py` and `test/test_aio_pycubrid_dialect.py` ([PR #115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon
-
-- CI: switched the version-consistency check to `ast.parse` so it no longer requires installing runtime dependencies just to read `__version__` ([PR #115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon
-
-- `test_integration.py`: hoisted `Mapped`/`mapped_column` imports to module scope (function-local imports broke SQLAlchemy's annotation resolution under the `insertmanyvalues` test) ([PR #115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon
+- **Version reporting** — The module version matches package metadata. CI reads it without installing runtime dependencies. ([#115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon.
 
 ### Tests
 
-- All 500 offline tests pass (47 new for JSON); all 8 integration matrix combinations pass (Python 3.10/3.12 × CUBRID 10.2/11.0/11.2/11.4); project coverage 98.61%, `types.py` 99% ([PR #115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon.
+- **Regression coverage** — JSON tests cover path compilation and typed extraction. Bulk-insert integration tests now resolve ORM annotations declared at module scope. ([#115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/115)) by @yeongseon.
 
 ## [1.1.0] - 2026-04-18
 
-This release introduces the asynchronous pycubrid dialect through the `cubrid+aiopycubrid://` connection URL.
+Applications can use native asyncio with pycubrid and opt into SQLAlchemy’s async engine and session APIs.
 
 ### Upgrade notes
 
-- **Requirements for the async dialect** — pycubrid >= 1.1.0 (with the `pycubrid.aio` module) and SQLAlchemy 2.0–2.1. The pycubrid version is the documented requirement; the `[pycubrid]` extra metadata at this tag still allows `pycubrid>=1.0,<2.0`.
-
-- **Usage** — `create_async_engine("cubrid+aiopycubrid://dba:password@localhost:33000/demodb")` with `AsyncSession` for native asyncio.
+- **Async driver** — Install pycubrid 1.1.0 or later with pycubrid.aio. The optional extra at this tag still permits >=1.0,<2.0, so installing it alone may leave an older driver. Use SQLAlchemy 2.0–2.1. ([#110](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/110)) by @yeongseon.
 
 ### Added
 
-- **Async dialect** via `cubrid+aiopycubrid://` URL scheme ([PR #110](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/110)) by @yeongseon
-  - `PyCubridAsyncDialect` (`is_async=True`) using SQLAlchemy's `AsyncAdapt_dbapi_*` base classes
-  - `AsyncAdapt_pycubrid_dbapi` wraps `pycubrid.aio` module
-  - `AsyncAdapt_pycubrid_connection` bridges autocommit via greenlet `await_only`
-  - `AsyncAdapt_pycubrid_cursor` with full async cursor adaptation
-  - `cubrid.aiopycubrid` entry point auto-discovered by SQLAlchemy
-
-- 17 new async dialect offline tests (`test/test_aio_pycubrid_dialect.py`) ([PR #110](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/110)) by @yeongseon
-
-## [1.0.0] - 2026-04-11
-
-This release establishes the 1.x compatibility contract and documents the supported Python, CUBRID, SQLAlchemy, and Alembic versions alongside known limitations.
-
-### Upgrade notes
-
-- **Compatibility Policy** — This release establishes the 1.x compatibility contract: the public API follows semantic versioning, and breaking changes will only occur in major version bumps (2.0+).
-
-- **Supported Environments**
-  - **Python**: 3.10, 3.11, 3.12, 3.13, 3.14
-  - **CUBRID**: 10.2, 11.0, 11.2, 11.4
-  - **SQLAlchemy**: 2.0–2.1 (`>=2.0,<2.2`)
-  - **Alembic**: >=1.7
-
-- **Known Limitations**
-  - `RETURNING` clauses not supported (CUBRID limitation)
-  - No `Sequence` support (CUBRID uses `AUTO_INCREMENT`)
-  - Native `BOOLEAN` not available (mapped to `SMALLINT`)
-  - Lateral joins and writable CTEs not supported
-  - `RELEASE SAVEPOINT` is a no-op
-
-> **Later update, not part of v1.0.0:** the 1.x compatibility policy above was revised after this release by [#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115); the current policy is in [RELEASING.md](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/RELEASING.md#public-api-compatibility-in-1x).
-
-### Added
-
-- Full type annotations across all 8 source modules (mypy errors: 280 → 0) ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
-
-- Compatibility Matrix in README (Python, CUBRID, SQLAlchemy, Alembic versions) ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
+- **Async connections** — Pass a cubrid+aiopycubrid:// URL to create_async_engine() and use AsyncSession for database work. Offline tests exercise the adapter. ([#110](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/110)) by @yeongseon.
 
 ### Changed
 
-- Development Status classifier updated from "Beta" to "Production/Stable" ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
-
-- pycubrid optional dependency updated from `>=0.6.0` to `>=1.0,<2.0` ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
-
-- All documentation updated to explicitly state "SQLAlchemy 2.0–2.1" support ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
-
-- Version bumped to 1.0.0 ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
+- **Bulk writes** — The dialect enables SQLAlchemy’s insertmanyvalues path for eligible inserts without RETURNING. The tagged suite includes a live bulk-insert case. ([2fd04f5](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/2fd04f5ce999fe4d49347fab228ad1f1190ded8e), [bdcdfdf](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/bdcdfdff2e15a07ce9266de1e10ea33cc26d8a74)) by @yeongseon.
 
 ### Fixed
 
-- `visit_join` signature: added missing `from_linter` parameter to match SQLAlchemy base class ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
+- **View definitions** — When SHOW CREATE VIEW yields no row, reflection returns an empty string. ([08f8867](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/08f886727ba0bb7743af91c9869a79e7d6b602a6)) by @yeongseon.
 
-- `sqlalchemy.sql.util.warn`: replaced with correct `sqlalchemy.util.warn` API ([PR #103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon
+## [1.0.0] - 2026-04-11
 
-## [0.8.0] - 2026-04-04
-
-This stabilization release documents the supported environments and compatibility boundaries ahead of 1.0, including the minimum optional pycubrid driver version.
+The first stable release publishes a compatibility policy and updates the optional pycubrid dependency.
 
 ### Upgrade notes
 
-- **1.0 support boundary (summary)** — SQLAlchemy 2.0–2.1 (pinned `<2.2`), Python 3.10–3.14 and CUBRID 10.2–11.4 are supported. DDL, DML, reflection, ORM, Core, Alembic migrations, ODKU/MERGE/REPLACE, window functions and CTEs are supported. JSON type: not yet mapped. Native Enum: not supported (use VARCHAR + CHECK). RETURNING: not supported. BOOLEAN: mapped to SMALLINT. After a soak period on PyPI, the next release is planned as 1.0.
+- **Environments** — Use Python 3.10–3.14, SQLAlchemy >=2.0,<2.2 and Alembic >=1.7. The documented server versions are CUBRID 10.2, 11.0, 11.2 and 11.4. The optional pycubrid range is now >=1.0,<2.0. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon.
 
-### Added
+- **1.x policy** — At release, breaking public API changes were reserved for a major version. A [later policy revision](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/RELEASING.md#public-api-compatibility-in-1x) changed the rule for dialect extensions. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103), [#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115)) by @yeongseon.
 
-- `docs/SUPPORT_MATRIX.md`: Comprehensive support matrix documenting SQLAlchemy versions, Python versions, CUBRID versions, driver compatibility, feature support, type mappings, and known limitations — defines the 1.0 support boundary ([PR #82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82)) by @yeongseon
-
-- Documents private SQLAlchemy API usages that require the `<2.2` version pin ([PR #82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82)) by @yeongseon
-
-- Clarified public documentation to state SQLAlchemy 2.0–2.1 support explicitly
+- **SQL limits** — Use AUTO_INCREMENT for generated keys and SMALLINT for Boolean values. RETURNING, lateral joins and writable CTEs are unsupported at this tag, and releasing a savepoint emits no SQL. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon.
 
 ### Changed
 
-- **pycubrid dependency (historical context)** — the optional `pycubrid>=0.6.0` minimum was already introduced in v0.7.1 ([#72](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/72), [commit c598b07](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/c598b0749e84166f45e4f67ef3109d1171605d55)) and remains in force in this release. The driver integration expects `list[tuple]` results from `fetchall()`; do not attribute this return shape to a new behavior introduced by pycubrid v0.6.0.
+- **Typing and compiler compatibility** — The dialect adds type annotations across its modules, accepts SQLAlchemy’s join-linter argument and uses the supported warning API. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon.
 
-- Version bumped to 0.8.0 (stabilization release on path to 1.0) ([PR #82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82)) by @yeongseon
+### Documentation
+
+- **Getting started** — The documentation site adds quickstart and architecture guides, type tables and machine-readable documentation. ([#84](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/84), [#86](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/86), [#94](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/94), [#98](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/98)) by @yeongseon.
+
+## [0.8.0] - 2026-04-04
+
+The support matrix records the environments and dialect features covered ahead of 1.0.
+
+### Upgrade notes
+
+- **Version ranges** — The documented range spans Python 3.10–3.14, SQLAlchemy 2.0–2.1 and CUBRID 10.2–11.4. The existing optional driver minimum remains pycubrid 0.6.0. Its fetchall() result is expected to be a list of tuples. ([#82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82), [#72](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/72), [c598b07](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/c598b0749e84166f45e4f67ef3109d1171605d55)) by @yeongseon.
+
+### Documentation
+
+- **SQL support** — The matrix covers ORM, Core, reflection, migrations, upserts, MERGE, REPLACE, windows and CTEs. JSON mapping, RETURNING and native enum mapping are unavailable at this tag. Use VARCHAR with CHECK for enums and SMALLINT for Boolean values. ([#82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82)) by @yeongseon.
+
+- **Dependency pin** — The matrix identifies private SQLAlchemy APIs used by the dialect and explains the upper bound of <2.2. ([#82](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/82)) by @yeongseon.
 
 ## [0.7.1] - 2026-03-13
 
