@@ -64,29 +64,29 @@ This release fixes query results, INSERT handling, and connection pooling with t
 
 ### Upgrade notes
 
-- **types:** The ignored `display_width` and `values` arguments are still accepted and may be removed in a future 1.x minor release. Remove them from type declarations ([#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
+- **Types** — Remove the ignored `display_width` and `values` arguments from type declarations. A future 1.x minor release may drop them ([#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
 
-- **packaging:** Building from source requires `setuptools>=77` ([#1113](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1113)) by @CloudCorpRecords.
+- **Packaging** — Building from source requires `setuptools>=77` ([#1113](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1113)) by @CloudCorpRecords.
 
 ### Changed
 
-- **connection:** Import errors now list installation options, and the first-connect warning explains the remaining driver limitations ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
+- **Connection** — Import errors now list installation options, and the first-connect warning explains the remaining driver limitations ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
 
 ### Removed
 
-- **tooling:** Removed `make check-all`. Use `make check` instead ([#1313](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1313)) by @yeongseon.
+- **Tooling** — Removed `make check-all`. Use `make check` instead ([#1313](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1313)) by @yeongseon.
 
 ### Fixed
 
-- **pagination:** Offset queries return the requested rows with CUBRIDdb 9.3. These queries require single-statement execution with this driver ([#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
+- **Pagination** — Offset queries return the requested rows with CUBRIDdb 9.3. These queries require single-statement execution with this driver ([#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
 
-- **types:** CUBRIDdb 9.3 now returns integer values for integer-typed and untyped `BIGINT` results, and string `'0'` in Boolean results is read as `False` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
+- **Types** — CUBRIDdb 9.3 returns integers for typed and untyped `BIGINT` results. The string `'0'` in Boolean results is read as `False` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
 
-- **insert/pool:** Inserts without a generated key no longer raise a spurious error, and `pool_pre_ping=True` reuses healthy connections ([#1302](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1302), [#1304](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1304)) by @yeongseon.
+- **Inserts and pooling** — Inserts without a generated key no longer raise a spurious error, and `pool_pre_ping=True` reuses healthy connections ([#1302](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1302), [#1304](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1304)) by @yeongseon.
 
 ### Documentation
 
-- **docs:** Added links to Discussions, issue reporting, and the security policy ([#1297](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1297)) by @aashnayadav (first contribution 🎉).
+- **Docs** — Added links to Discussions, issue reporting, and the security policy ([#1297](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1297)) by @aashnayadav (first contribution 🎉).
 
 ## [1.12.2] - 2026-11-05
 
