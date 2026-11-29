@@ -509,65 +509,41 @@ This release adds SQLAlchemy compatibility safeguards, Alembic migration guidanc
 
 ## [1.3.0] - 2026-04-19
 
-This release improves schema reflection, SQL compilation, and Alembic migration diagnostics. It also adds stronger integration and packaging checks.
+This Beta release improves schema reflection and Alembic diagnostics, rejects unsupported SQL joins before execution, and adds stronger packaging and integration checks.
 
 ### Added
 
-- **FK parsing with ON DELETE/ON UPDATE** — `get_foreign_keys()` regex now captures referential action clauses from `SHOW CREATE TABLE` (#135) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **reflection:** Capture `ON DELETE` and `ON UPDATE` actions in `get_foreign_keys()` results ([#135](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/135), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
-- **FULL OUTER JOIN / LATERAL rejection** — raises `CompileError` for unsupported join types instead of generating invalid SQL (#138) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **compiler:** Reject unsupported `FULL OUTER JOIN` and `LATERAL` with `CompileError` instead of emitting invalid SQL ([#138](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/138), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
-- **Alembic `alter_column` guardrails** — `CubridImpl.alter_column()` rejects `type_`/`new_column_name` with clear error, allows `nullable`/`server_default` (#136) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **alembic:** Reject unsupported `alter_column(type_ / new_column_name)` operations with a clear error; `nullable` and `server_default` remain supported ([#136](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/136), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
-- **Reflection fallback logging** — silent errors in dialect.py now logged (#127) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **Reflection diagnostic probe** — `scripts/reflection_probe.py` dumps the reflected metadata of one or all tables and can compare it with ORM declarations, to help diagnose Alembic autogenerate false-positive diffs (#131) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
+- **diagnostics:** Add a reflection probe that compares table metadata against ORM definitions and log previously silent reflection fallbacks ([#127](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/127), [#131](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/131), [93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon.
 
 ### Changed
 
-- **Status: Beta** — README, classifiers, and documentation now consistently use Beta messaging; removed "stable", "production-ready", "frozen" language ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
-
-- **pycubrid (sync) compatibility** — now requires `>=1.2.0` for full feature parity (documented requirement; the package metadata pin was raised to `>=1.2.0,<2.0` in 1.4.0, #143) ([commit 339d9af](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/339d9af89d6abc4348a6a8f3934b396980eb53be)) by @yeongseon
-
-- **Compiler DML helper extraction** — cleaner `visit_on_duplicate_key_update`/`visit_merge` (#133)
+- **support:** Document Beta status and `pycubrid>=1.2.0` for full sync feature parity. At the v1.3.0 tag, package metadata still accepts `pycubrid>=1.0,<2.0`; the lower bound rises in v1.4.0, not this release ([339d9af](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/339d9af89d6abc4348a6a8f3934b396980eb53be), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
 ### Fixed
 
-- **`has_index()` bug** — now filters by `class_of.class_name` to avoid cross-table false positives ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **reflection:** Restrict `has_index()` checks to the requested table, avoiding cross-table false positives ([a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
-- **`reset_isolation_level()`** — uses canonical isolation level name instead of alias ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
-
-- **`get_isolation_level()` fallback** — returns the canonical level-4 name `"REPEATABLE READ SCHEMA, READ COMMITTED INSTANCES"` instead of the `"READ COMMITTED"` alias (#140) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **isolation:** Return and restore canonical isolation-level names, including level 4 (`REPEATABLE READ SCHEMA, READ COMMITTED INSTANCES`) instead of an ambiguous alias ([#140](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/140), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
 ### Documentation
 
-- **README consolidation** — authoritative support contract with async status and known limitations (#128) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
+- **limitations:** Explain async support and SQLAlchemy private-API dependencies. `get_check_constraints()` still returns an empty list: CUBRID parses CHECK constraints but does not enforce them ([#128](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/128), [#132](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/132), [#139](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/139), [a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon.
 
-- **ARCHITECTURE.md / DEVELOPMENT.md refresh** — updated to reflect current module structure (#129) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **SA_COMPAT.md** — documents SQLAlchemy private API dependencies and 2.2 readiness plan (#132) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **`get_check_constraints()` behavior documented** — the existing method still returns an empty list; `docs/FEATURE_SUPPORT.md` and a source comment now explain that CUBRID parses CHECK constraints but does not enforce them (#139) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **guides:** Refresh architecture, development and support documentation for the current module layout ([#129](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/129), [93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon.
 
 ### CI
 
-- **Distribution smoke test** — CI validates sdist/wheel build (#122) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **Release consistency CI** — automated tag/version/changelog alignment checks (#124) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **Async integration tests in CI** — promoted from optional to regular (#130) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
+- **release checks:** Validate built wheels/sdists and tag/version/changelog consistency; run async integration tests in regular CI ([#122](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/122), [#124](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/124), [#130](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/130), [93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon.
 
 ### Tests
 
-- **Entry point verification test** — importlib.metadata check for dialect registration (#123) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **SHOW CREATE TABLE golden tests** — parsing fixture corpus for DDL reflection (#125) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **Alembic autogenerate regression tests** — false-positive diff detection (#126) ([commit 93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon
-
-- **CUBRID version-specific reflection snapshots** — DDL output tests across versions (#134)
-
-- **Multi-table UPDATE coverage** — compiler tests and a `docs/FEATURE_SUPPORT.md` note for the existing multi-table UPDATE compilation, which renders `UPDATE t1, t2 SET ... WHERE ...` (#137) ([commit a25d895](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/a25d8951a8019594e453d664264c69852f20ae91)) by @yeongseon
+- **regressions:** Check dialect registration, `SHOW CREATE TABLE` parsing, Alembic autogenerate diffs, version-specific reflection snapshots, and multi-table `UPDATE` SQL ([#123](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/123), [#125](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/125), [#126](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/126), [#134](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/134), [#137](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/137), [93c7564](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/93c75644d9e09cc4efda267f89033d607971e550)) by @yeongseon.
 
 ## [1.2.3] - 2026-04-19
 
