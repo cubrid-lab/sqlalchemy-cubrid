@@ -904,7 +904,7 @@ This release ports the dialect to SQLAlchemy 2.0, including statement caching, t
 
 ### Added
 
-- **Schema inspection** — The inspector reads foreign keys and unique constraints from the CUBRID catalog. Schema and CHECK-constraint lists are empty, and table comments return no text. ([00eccac](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/00eccac300e8)) by @yeongseon.
+- **Schema inspection** — The inspector attempts to look up foreign keys and unique constraints through db_constraint. Schema and CHECK-constraint lists are empty, and table comments return no text. ([00eccac](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/00eccac300e8)) by @yeongseon.
 
 ### Changed
 
