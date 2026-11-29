@@ -31,6 +31,54 @@ def test_explicit_async_override_is_preserved() -> None:
     assert async_url("cubrid+pycubrid://dba@sync-host:33091/testdb", override) == make_url(override)
 
 
+def test_async_url_rejects_missing_database_in_explicit_override() -> None:
+    sync_url = "cubrid+pycubrid://dba@localhost:33000/testdb"
+    override = "cubrid+aiopycubrid://dba@localhost:33000"
+
+    with pytest.raises(
+        ValueError,
+        match="CUBRID_TEST_AURL must include a database",
+    ):
+        async_url(sync_url, override)
+
+
+@pytest.mark.parametrize(
+    "scheme",
+    ["cubrid", "cubrid+pycubrid", "cubrid+aiopycubrid"],
+)
+def test_async_url_rejects_missing_database_when_derived(scheme: str) -> None:
+    value = f"{scheme}://dba@localhost:33000"
+
+    with pytest.raises(
+        ValueError,
+        match="CUBRID_TEST_URL must include a database",
+    ):
+        async_url(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "override"),
+    [
+        (
+            "cubrid+invalid://dba:synthetic-secret@localhost:33000/testdb",
+            None,
+        ),
+        (
+            "cubrid+pycubrid://dba@localhost:33000/testdb",
+            "cubrid+invalid://dba:synthetic-secret@localhost:33000/testdb",
+        ),
+    ],
+)
+def test_async_url_invalid_driver_does_not_expose_credentials(
+    value: str,
+    override: str | None,
+) -> None:
+    with pytest.raises(ValueError) as caught:
+        async_url(value, override)
+
+    assert "synthetic-secret" not in str(caught.value)
+
+
 @pytest.mark.parametrize("module_name", ["test.test_aio_integration", "test.test_stress_pool"])
 def test_async_suite_consumers_follow_the_selected_sync_endpoint(
     monkeypatch, module_name: str
