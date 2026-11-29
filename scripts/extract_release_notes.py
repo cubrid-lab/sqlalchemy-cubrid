@@ -13,8 +13,9 @@ On success, writes the section body (without the header line) to
 RELEASE_NOTES.md in the current working directory, followed by exactly one
 ``**Full Changelog**: <REPO_URL>/compare/<PREV_TAG>...<TAG>`` line. PREV_TAG is
 the next older *tagged* version section. The link is omitted for v0.1.0
-(the first existing Git tag; v0.0.1 is changelog-only), for the first release,
-or when the section already contains a compare link.
+(the first existing Git tag; v0.0.1 is changelog-only)
+or when there is no older version section. An existing canonical footer is
+kept as written; comparison links in change entries are preserved.
 
 Exit codes:
     0 — section extracted and written to RELEASE_NOTES.md
@@ -29,7 +30,6 @@ import re
 import sys
 
 REPO_URL = "https://github.com/cubrid-lab/sqlalchemy-cubrid"
-COMPARE_LINK = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/compare/")
 
 # v0.0.1 is a historical CHANGELOG entry, not an existing Git tag.
 FIRST_TAGGED_RELEASE = "v0.1.0"
@@ -77,7 +77,7 @@ def main() -> int:
 
     notes = body + "\n"
     link = full_changelog_link(f"v{version}", text[end:])
-    if link and not COMPARE_LINK.search(body):
+    if link and link not in body.splitlines():
         notes += "\n" + link + "\n"
     pathlib.Path("RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
     print(f"OK: wrote RELEASE_NOTES.md for {version} ({len(body)} chars)")
