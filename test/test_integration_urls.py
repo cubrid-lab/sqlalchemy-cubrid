@@ -37,7 +37,7 @@ def test_async_url_rejects_missing_database_in_explicit_override() -> None:
 
     with pytest.raises(
         ValueError,
-        match="CUBRID_TEST_AURL must include a database",
+        match="An explicit async CUBRID URL must include a database",
     ):
         async_url(sync_url, override)
 
@@ -51,7 +51,7 @@ def test_async_url_rejects_missing_database_when_derived(scheme: str) -> None:
 
     with pytest.raises(
         ValueError,
-        match="CUBRID_TEST_URL must include a database",
+        match="A CUBRID URL used to derive the async route must include a database",
     ):
         async_url(value)
 
