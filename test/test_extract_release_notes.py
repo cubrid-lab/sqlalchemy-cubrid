@@ -62,13 +62,23 @@ def test_first_tagged_historical_release_omits_untagged_v0_0_1_compare(tmp_path:
     assert "/compare/v0.0.1..." not in notes(tmp_path)
 
 
-def test_existing_compare_link_is_not_duplicated(tmp_path: Path) -> None:
-    linked = (
-        SECTION + "\nSee https://github.com/cubrid-lab/sqlalchemy-cubrid/compare/v1.1.0...v1.2.0\n"
+def test_compare_links_in_entries_do_not_replace_the_footer(tmp_path: Path) -> None:
+    footer = LINK + "v1.1.0...v1.2.0"
+    section = (
+        SECTION
+        + "- Upstream: https://github.com/example/project/compare/a...b\n"
+        + f"- See also {footer} for this release.\n"
     )
-    assert extract(tmp_path, CHANGELOG.replace(SECTION, linked), "v1.2.0").returncode == 0
-    assert notes(tmp_path) == linked.strip() + "\n"
-    assert "**Full Changelog**" not in notes(tmp_path)
+
+    assert extract(tmp_path, CHANGELOG.replace(SECTION, section), "v1.2.0").returncode == 0
+    assert notes(tmp_path) == section + "\n" + footer + "\n"
+
+
+def test_existing_canonical_footer_is_not_duplicated(tmp_path: Path) -> None:
+    section = SECTION + "\n" + LINK + "v1.1.0...v1.2.0\n"
+
+    assert extract(tmp_path, CHANGELOG.replace(SECTION, section), "v1.2.0").returncode == 0
+    assert notes(tmp_path) == section
 
 
 def test_unrelated_compare_link_does_not_suppress_footer(tmp_path: Path) -> None:
