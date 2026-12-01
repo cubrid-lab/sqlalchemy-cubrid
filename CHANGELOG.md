@@ -561,7 +561,7 @@ Install 1.2.3 or later to obtain the reflection fixes and driver entry points mi
 
 ### Fixed
 
-- **Packaged dialects** — The 1.2.3 wheel includes cubrid.pycubrid, cubrid.aiopycubrid and the reflection fixes from the 1.2.2 source tag. The 1.2.2 wheel remains available on PyPI. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon.
+- **Packaged dialects** — The 1.2.3 wheel includes cubrid.pycubrid, cubrid.aiopycubrid and all source fixes from the 1.2.2 tag. The 1.2.2 wheel remains available on PyPI. ([#120](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/120), [#121](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/121)) by @yeongseon.
 
 ## [1.2.2] - 2026-04-19
 
@@ -635,7 +635,7 @@ The first stable release publishes a compatibility policy and updates the option
 
 - **1.x policy** — At release, breaking public API changes were reserved for a major version. A [later policy revision](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/RELEASING.md#public-api-compatibility-in-1x) changed the rule for dialect extensions. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103), [#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115)) by @yeongseon.
 
-- **SQL limits** — Use AUTO_INCREMENT for generated keys and SMALLINT for Boolean values. RETURNING, lateral joins and writable CTEs are unsupported at this tag, and releasing a savepoint emits no SQL. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon.
+- **SQL limits** — SQLAlchemy `Sequence` is unsupported; use AUTO_INCREMENT for generated keys and SMALLINT for Boolean values. RETURNING, lateral joins and writable CTEs are unsupported at this tag, and releasing a savepoint emits no SQL. ([#103](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/103)) by @yeongseon.
 
 ### Changed
 
