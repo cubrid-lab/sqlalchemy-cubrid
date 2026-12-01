@@ -916,6 +916,8 @@ This release ports the dialect to SQLAlchemy 2.0, including statement caching, t
 
 - **SQL compilation** — CAST expressions and length-qualified CHAR types render correctly. LIMIT and OFFSET accept SQLAlchemy 2.0 expression objects. ([00eccac](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/00eccac300e8)) by @yeongseon.
 
+- **Python compatibility** — Two crashes are fixed: list compilation no longer uses the Python 2 `basestring` type, and string type representations no longer call `inspect.getargspec`, which Python 3.11 removed. ([00eccac](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/00eccac300e8)) by @yeongseon.
+
 ### Security
 
 - **Table lookup** — Table-existence checks pass the table name as a bound parameter. ([00eccac](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/00eccac300e8)) by @yeongseon.
