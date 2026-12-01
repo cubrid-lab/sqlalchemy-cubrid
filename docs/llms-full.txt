@@ -1903,6 +1903,7 @@ from sqlalchemy_cubrid import insert
 stmt = insert(users).values(id=1, name="alice", email="alice@example.com")
 stmt = stmt.on_duplicate_key_update(name="updated_alice")
 ```
+**Runnable example:** See [`samples/on_duplicate_key_update.py`](../samples/on_duplicate_key_update.py) for a complete example covering table creation, insertion, duplicate-key updating, verification, and cleanup.
 
 **Generated SQL:**
 
