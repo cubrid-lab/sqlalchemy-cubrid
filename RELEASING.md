@@ -477,6 +477,9 @@ the PR to `autorelease: tagged`, the release maintainer:
    [Baseline override lifecycle](#baseline-override-lifecycle): the next
    **Prepare release** run reports it obsolete and stops until it is removed.
 
+To correct the description of an already published Release, follow the
+review-gated [historical Release body repair](docs/HISTORICAL_RELEASE_BODY_REPAIRS.md).
+
 ## Failure and recovery
 
 | Situation | What happened | What to do |

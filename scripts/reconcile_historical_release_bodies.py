@@ -19,6 +19,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 REPO = "cubrid-lab/sqlalchemy-cubrid"
 TAG_RE = re.compile(r"v\d+\.\d+\.\d+")
 IDENTITY_FIELDS = (
@@ -83,17 +84,30 @@ def api(path: str, body: dict | None = None) -> dict:
 
 
 def source_head() -> str:
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
 def source_is_clean() -> bool:
-    return not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()
+    return not subprocess.check_output(
+        ["git", "status", "--porcelain"], cwd=ROOT, text=True
+    ).strip()
+
+
+def source_is_merged(sha: str) -> bool:
+    """Whether the approved commit is contained in the fetched origin/main."""
+    command = ["git", "merge-base", "--is-ancestor", sha, "origin/main"]
+    return subprocess.run(command, cwd=ROOT, capture_output=True).returncode == 0
+
+
+def latest_release_id() -> int:
+    """The Release object has no "latest" field, so it needs a separate read."""
+    return api(f"repos/{REPO}/releases/latest")["id"]
 
 
 def canonical_body(tag: str) -> str:
     """Use the existing release extractor, not a second changelog parser."""
     script = Path(__file__).resolve().with_name("extract_release_notes.py")
-    changelog = Path("CHANGELOG.md")
+    changelog = ROOT / "CHANGELOG.md"
     with tempfile.TemporaryDirectory(prefix="sqlalchemy-cubrid-release-body-") as directory:
         workdir = Path(directory)
         (workdir / "CHANGELOG.md").write_bytes(changelog.read_bytes())
@@ -143,6 +157,8 @@ def run(args: argparse.Namespace) -> None:
             )
         if source_head() != args.source_sha or not source_is_clean():
             raise ValueError("apply needs a clean checkout at the approved SHA")
+        if not source_is_merged(args.source_sha):
+            raise ValueError("approved SHA is not contained in origin/main; fetch and check")
 
     proposed = canonical_body(args.tag)
     if args.apply and digest(proposed) != args.expected_canonical_sha256:
@@ -182,6 +198,7 @@ def run(args: argparse.Namespace) -> None:
     # Re-read immediately before mutation; GitHub REST PATCH has no atomic
     # compare-and-swap for Release bodies. The required exclusive editing
     # window must therefore be established by the maintainer externally.
+    latest_before = latest_release_id()
     latest = api(f"repos/{REPO}/releases/{public['id']}")
     check_public(latest, args.tag)
     if (
@@ -191,7 +208,11 @@ def run(args: argparse.Namespace) -> None:
     ):
         raise ValueError("Remote Release drifted since review; no PATCH sent")
 
-    updated = api(f"repos/{REPO}/releases/{public['id']}", {"body": proposed})
+    payload = {"body": proposed}
+    if public["id"] != latest_before:
+        # GitHub documents make_latest as defaulting to true on update.
+        payload["make_latest"] = "false"
+    updated = api(f"repos/{REPO}/releases/{public['id']}", payload)
     fetched = api(f"repos/{REPO}/releases/{public['id']}")
     for result in (updated, fetched):
         if result["body"] != proposed or identity(result) != identity(public):
@@ -200,6 +221,11 @@ def run(args: argparse.Namespace) -> None:
                 "and backup before any further edit"
             )
         check_public(result, args.tag)
+    if latest_release_id() != latest_before:
+        raise ValueError(
+            "Latest release designation changed; inspect the public Releases "
+            "and backup before any further edit"
+        )
     print(f"{args.tag}: verified body-only PATCH and fresh remote readback")
 
 
@@ -219,6 +245,8 @@ def main() -> int:
         run(args)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
+        if stderr := getattr(exc, "stderr", None):
+            print(stderr, file=sys.stderr)
         return 1
     return 0
 

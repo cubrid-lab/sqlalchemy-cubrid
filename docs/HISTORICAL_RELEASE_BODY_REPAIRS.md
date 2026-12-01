@@ -47,8 +47,14 @@ wrong tag or release ID, draft/prerelease, missing approval/digests/backup,
 unexpected canonical content or a drifting public body/metadata/assets.
 Before any PATCH it writes and fsyncs the original JSON backup without
 overwriting an existing file and GETs the public Release again. The PATCH
-contains **only the body field**. A final GET verifies the new body and all
-unchanged identity and asset fields.
+changes **only the body**. GitHub documents `make_latest` as defaulting to
+true on update, so when the target is not the current Latest release the PATCH
+also sends `make_latest: "false"`. A final GET verifies the new body and all
+unchanged identity and asset fields, and a separate read verifies that the
+Latest release is the same as before the write.
+
+The approved SHA must be contained in the local `origin/main`, so run
+`git fetch origin` before applying.
 
 Stop and investigate upon any failure. Do not retry blindly after partial
 write or a failed post-write check. This script does not independently prove
