@@ -59,21 +59,15 @@ def main() -> None:
                 name="Updated Alice",
                 email="alice@example.com",
             )
-            stmt = stmt.on_duplicate_key_update(
-                name=stmt.inserted.name
-            )
+            stmt = stmt.on_duplicate_key_update(name=stmt.inserted.name)
             conn.execute(stmt)
             print("Updated Alice using ON DUPLICATE KEY UPDATE.")
 
             # Verify the updated record.
-            result = conn.execute(
-                select(users.c.id, users.c.name, users.c.email)
-            )
+            result = conn.execute(select(users.c.id, users.c.name, users.c.email))
 
             for row in result:
-                print(
-                    f"id={row.id}, name={row.name}, email={row.email}"
-                )
+                print(f"id={row.id}, name={row.name}, email={row.email}")
 
     finally:
         try:

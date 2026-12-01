@@ -43,7 +43,7 @@ from sqlalchemy_cubrid import insert
 stmt = insert(users).values(id=1, name="alice", email="alice@example.com")
 stmt = stmt.on_duplicate_key_update(name="updated_alice")
 ```
-**실행 가능한 예제:** 테이블 생성, 데이터 삽입, 중복 키 업데이트, 결과 확인 및 정리 과정을 포함한 전체 예제는 [`samples/on_duplicate_key_update.py`](../samples/on_duplicate_key_update.py)를 참조하세요.
+**실행 가능한 예제:** 테이블 생성, 데이터 삽입, 중복 키 업데이트, 결과 확인 및 정리 과정을 포함한 전체 예제는 [`samples/on_duplicate_key_update.py`](../../samples/on_duplicate_key_update.py)를 참조하세요.
 
 **생성 SQL:**
 
