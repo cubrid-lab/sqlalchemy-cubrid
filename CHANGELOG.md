@@ -436,7 +436,11 @@ This release updates compilation and async support for SQLAlchemy 2.1. It also s
 
 ## [1.4.3] - 2026-05-13
 
-SQL compilation and schema inspection now preserve collection member arguments and handle CUBRID-specific operations more accurately.
+SQL compilation and schema inspection now preserve collection member arguments, and several unsupported operations now fail during compilation.
+
+### Upgrade notes
+
+- **New compile errors** — Remove CARDINALITY(), UPDATE FROM, FOR UPDATE NOWAIT, SKIP LOCKED and MERGE column keys that do not belong to the target table; the dialect now raises CompileError for them. In 1.4.2, NOWAIT and SKIP LOCKED compiled to a plain FOR UPDATE. ([4481b06](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/4481b06bc18a1ae7e4071e00426ae1654de66184), [d680d50](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/d680d50b1346d84202c8f97e90a1cb711f308a43), [7f1b229](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/7f1b229a1cc811b55c270e05cce110cad76bd039), [ceeb2e7](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/ceeb2e7a6e5d6ee347070fd27b244126c126e718)) by @yeongseon.
 
 ### Changed
 
@@ -481,9 +485,6 @@ The guides clarify dialect behavior and reflect the supported environments. Inte
 ### CI
 
 - **Integration coverage** — The routine matrix uses Python 3.10 and 3.14. The full workflow covers Python 3.10–3.14 across CUBRID 10.2, 11.0, 11.2 and 11.4 ([709e459](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/709e459)) by @yeongseon.
-
-
-
 
 ## [1.4.0] - 2026-04-20
 
