@@ -39,10 +39,12 @@ def main() -> None:
         Column("name", String(100)),
         Column("email", String(150), unique=True),
     )
+    table_created = False
 
     try:
         with engine.begin() as conn:
-            metadata.create_all(conn)
+            metadata.create_all(conn, checkfirst=False)
+            table_created = True
 
             # First insert: creates a new user.
             stmt = insert(users).values(
@@ -66,13 +68,20 @@ def main() -> None:
             # Verify the updated record.
             result = conn.execute(select(users.c.id, users.c.name, users.c.email))
 
-            for row in result:
-                print(f"id={row.id}, name={row.name}, email={row.email}")
+            row = result.one()
 
+            assert (row.id, row.name, row.email) == (
+                1,
+                "Updated Alice",
+                "alice@example.com",
+            )
+
+            print(f"id={row.id}, name={row.name}, email={row.email}")
     finally:
         try:
-            with engine.begin() as conn:
-                metadata.drop_all(conn, tables=[users], checkfirst=True)
+            if table_created:
+                with engine.begin() as conn:
+                    metadata.drop_all(conn, tables=[users], checkfirst=False)
         finally:
             engine.dispose()
 
