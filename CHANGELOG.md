@@ -62,33 +62,47 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [1.12.4] - 2026-11-20
 
-This release fixes query results, INSERT handling, and connection pooling with the PyPI CUBRIDdb 9.3 driver. It includes the changes prepared for v1.12.3, which was never published.
+This release fixes query results, INSERT handling, and connection pooling with the PyPI CUBRIDdb 9.3 driver, and the `[cubrid]` and `[cubriddb]` extras are no longer deprecated. It includes the changes prepared for v1.12.3, which was never published.
 
 ### Upgrade notes
 
-- **Types** — Remove the ignored `display_width` and `values` arguments from type declarations. A future 1.x minor release may drop them ([#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
+- **Types** — Remove the ignored `display_width` and `values` arguments from type declarations, for example `SMALLINT(11)` to `SMALLINT()`. Their `DeprecationWarning` now says a future 1.x minor release, not the next major release, may drop them; they are still accepted and the DDL is unchanged ([#892](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/892), [#1115](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1115), [#1122](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1122)) by @yeongseon.
 
 - **Packaging** — Building from source requires `setuptools>=77` ([#1113](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1113)) by @CloudCorpRecords.
 
 ### Changed
 
-- **Connection** — Import errors now list installation options, and the first-connect warning explains the remaining driver limitations ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
+- **CUBRIDdb support** — Both CUBRIDdb driver lines are supported: the PyPI 9.3.0 release installed by the `[cubrid]` and `[cubriddb]` extras, which are no longer deprecated, and a build of cubrid-python v11.3.0.51. The 9.3.0 line is not verified on current Python versions; its known limitations are in `docs/DRIVER_COMPAT.md` ([#1298](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1298), [#1308](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1308), [#1309](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1309)) by @yeongseon.
+
+- **Connection** — Import errors now list installation options, and the first-connect warning for CUBRIDdb older than 11.3 names its limitations: `bytes` values (LargeBinary and BLOB writes) cannot be bound, constraint violations raise `DatabaseError` instead of `IntegrityError`, and string parameters are rejected in recursive CTEs and `SET` values. The documented `message="CUBRIDdb .* is older"` warning filter still matches ([#1150](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1150), [#1307](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1307), [#1142](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1142)) by @yeongseon.
 
 ### Removed
 
 - **Tooling** — Removed `make check-all`. Use `make check` instead ([#1313](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1313)) by @yeongseon.
 
+- **Changelog target** — Removed `make changelog` and `cliff.toml`, which would overwrite the curated `CHANGELOG.md` with git-cliff output ([#1296](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1296)) by @sharmao07 (first contribution 🎉).
+
+- **Repository files** — Removed `uv.lock`, `codecov.yml`, unused demo tooling and the one-time historical release sync scripts ([#1324](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1324), [#1339](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1339)) by @yeongseon.
+
+- **Benchmarks** — Removed the dated benchmark results, `scripts/bench_artifact.py`, and the `--source-sha`, `--server-image-digest`, `--host-label` and `--comparable-group` options of `scripts/bench_dialect_baseline.py` ([#1349](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1349)) by @yeongseon.
+
 ### Fixed
 
-- **Pagination** — Offset queries return the requested rows with CUBRIDdb 9.3. These queries require single-statement execution with this driver ([#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
+- **Pagination** — With CUBRIDdb 9.3, offset queries returned the wrong rows without an error; they now return the requested rows. With CUBRIDdb older than 11.3, these queries cannot run through `executemany()` ([#1299](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1299), [#1300](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1300)) by @yeongseon.
 
-- **Types** — CUBRIDdb 9.3 returns integers for typed and untyped `BIGINT` results. The string `'0'` in Boolean results is read as `False` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
+- **Types** — CUBRIDdb 9.3 returns integers for typed and untyped `BIGINT` results. The string `'0'` in Boolean results is read as `False`, and non-numeric text raises `ValueError` instead of returning `True` ([#1301](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1301), [#1321](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1321), [#1143](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1143)) by @yeongseon.
 
 - **Inserts and pooling** — Inserts without a generated key no longer raise a spurious error, and `pool_pre_ping=True` reuses healthy connections ([#1302](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1302), [#1304](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1304)) by @yeongseon.
 
 ### Documentation
 
 - **Docs** — Added links to Discussions, issue reporting, and the security policy ([#1297](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1297)) by @aashnayadav (first contribution 🎉).
+
+- **CUBRIDdb 9.3 caveats** — `docs/DRIVER_COMPAT.md` explains the `SystemError` after a connection is closed twice and why the dialect still closes connections explicitly. It also records that process memory grew about 7 KiB per request in a 5-minute pooled run ([#1331](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1331), [#1336](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1336)) by @yeongseon.
+
+### CI
+
+- **Dependabot auto-merge** — The auto-merge workflow now runs only for pull requests opened by Dependabot, and only its auto-merge job gets write permissions ([#1359](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1359)) by @paikend.
 
 ## [1.12.2] - 2026-11-05
 
