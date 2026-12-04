@@ -186,6 +186,8 @@ This release fixes SQL compilation and pooled connections, and makes inline lite
 
 - **MERGE and Alembic** — Use target columns or string keys in MERGE assignments; bound source-table keys now raise `CompileError`. Supply `existing_type` when altering column nullability or comments in Alembic ([#877](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/877), [#895](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/895)) by @yeongseon.
 - **Reflected defaults** — String and date server defaults now reflect as quoted SQL literals. Review migration diffs that compare these defaults ([#878](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/878)) by @yeongseon.
+- **Table listings on CUBRID 11.2+** — `has_table()`, `get_table_names()` and `get_view_names()` see only classes owned by the current user, so another owner's same-named table no longer matches. CUBRID 10.2 and 11.0 are unchanged ([#876](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/876)) by @yeongseon.
+- **Unique-constraint reflection** — `get_unique_constraints()` raises `InvalidRequestError` when the catalog lists a unique index that `SHOW INDEXES` cannot resolve, instead of silently omitting it ([#896](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/896)) by @yeongseon.
 - **Developer commands** — `make test` runs both offline lanes and `make test-fast` runs the fast suite. Use `make check` for comprehensive checks. `make docker-down` preserves the lab volume; use `make docker-clean` to delete it. The broker binds to loopback and `CUBRID_TEST_PORT` replaces `CUBRID_PORT` ([#1010](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1010), [#1017](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1017)) by @yeongseon.
 
 ### Deprecated
@@ -201,7 +203,7 @@ This release fixes SQL compilation and pooled connections, and makes inline lite
 
 ### Security
 
-- **Inline literal escaping** — The first connection detects the server's backslash mode for inline strings and ENUM labels. An unexpected probe result fails the connection. Set `no_backslash_escapes` explicitly only when it matches the server setting ([#874](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/874)) by @yeongseon.
+- **Inline literal escaping** — On servers with `no_backslash_escapes=no`, `literal_binds` rendered a value such as `\' OR 1=1 --` as SQL that matched every row. The first connection now detects the server's backslash mode for inline strings and ENUM labels, and an unexpected probe result fails the connection. An explicit `no_backslash_escapes` pins the mode and skips the probe; set it only when it matches the server. A dialect that has not connected, as in Alembic offline `--sql` output, still assumes the server default ([#874](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/874)) by @yeongseon.
 
 ### Documentation
 
@@ -262,9 +264,11 @@ This release raises the pycubrid minimum to 1.8.0, applies driver options from c
 
 - **pycubrid URLs** — Install `pycubrid>=1.8.0,<2.0`. Sync and async URLs now use options such as `connect_timeout`. Invalid, repeated or reserved settings raise `ArgumentError`, as does `charset` with pycubrid 1.8.0 ([#564](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/564), [#599](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/599)) by @yeongseon.
 - **Reflection errors** — Constraint lookups propagate failed catalog queries. Column and index lookups raise `NoSuchTableError` for missing tables and surface other database errors. Review callers that assume an empty list or catch missing-table errors broadly ([#598](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/598)) by @yeongseon and ([#455](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/455)) by @UsmanGhias (first contribution 🎉), co-authored by @yeongseon.
-- **Type lengths and collections** — Invalid lengths now fail at compile time, including explicit zero for `CHAR`, `NCHAR` and `BIT` ([#477, 2a792a2](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/2a792a2b9358b178df2512d5b0492de011d3c452), [#478, 181f1f2](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/181f1f261d64e652ae6149dbbc527bc07039a8fa)) by @HarshRajSinghania, with @yeongseon co-authoring #477. Typed collection binding needs a newer pycubrid than 1.8.0. Use ordered values for `SEQUENCE` and bound parameters for non-NULL collections ([#623](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/623)) by @yeongseon.
+- **Type lengths and collections** — Invalid lengths now fail at compile time, including explicit zero for `CHAR`, `NCHAR` and `BIT` ([#477, 2a792a2](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/2a792a2b9358b178df2512d5b0492de011d3c452), [#478, 181f1f2](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/181f1f261d64e652ae6149dbbc527bc07039a8fa)) by @HarshRajSinghania, with @yeongseon co-authoring #477. Negative character and bit lengths raise `CompileError` too ([#662](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/662)) by @yeongseon, co-authored by @soyeladice-svg. Typed collection binding needs a newer pycubrid than 1.8.0. Use ordered values for `SEQUENCE` and bound parameters for non-NULL collections ([#623](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/623)) by @yeongseon.
 
 - **LOB reads** — Ordinary cursors still return a locator when reading non-NULL BLOB or CLOB values. Binding binary, text, and NULL values was verified ([#636](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/636), [#678](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/678)) by @yeongseon.
+- **Disconnect classification** — The pool replaces connections broken by server restart, a dead broker session or malformed pycubrid replies. It keeps connections after an interrupted query or an error whose message only looks like a disconnect. Review custom error handling that relied on the old behavior ([#571](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/571), [#577](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/577), [#620](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/620), [#681](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/681)) by @yeongseon.
+- **ENUM reflection** — Native ENUM columns no longer reflect as `NullType`. Full ENUM reflection for non-DBA users remains unsupported: those columns warn and reflect as `NullType` ([#635](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/635)) by @yeongseon.
 
 ### Changed
 
@@ -277,9 +281,8 @@ This release raises the pycubrid minimum to 1.8.0, applies driver options from c
 
 ### Fixed
 
-- **Connection invalidation** — Replaces connections broken by server restart, a dead broker session, or malformed pycubrid replies. An interrupted query does not invalidate a healthy CUBRIDdb connection ([#571](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/571), [#577](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/577), [#681](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/681)) by @yeongseon.
-
-- **SQL and reflection** — `replace()` emits the correct statement verb, and table and index existence checks handle string counts from the PyPI CUBRIDdb driver ([#584](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/584), [#600](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/600)) by @yeongseon.
+- **SQL and reflection** — `replace()` emits the correct statement verb, and an unexpected compiled form raises `CompileError` instead of `NotImplementedError`. Table and index existence checks handle string counts from the PyPI CUBRIDdb driver ([#584](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/584), [#600](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/600)) by @yeongseon.
+- **Alembic foreign keys** — Autogenerate no longer drops and re-creates an unchanged foreign key declared without `ondelete` or `onupdate`. Changes to `CASCADE` or `SET NULL` are still detected; `NO ACTION` versus no action is not ([#622](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/622), [#668](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/668)) by @yeongseon.
 
 ### Documentation
 
