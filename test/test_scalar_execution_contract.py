@@ -8,7 +8,8 @@ cursor under ``pycubrid.compat.native`` (INT32, UTF-8 ``CHAR`` and SQL
 sync and async DB-API execution is unaffected and stays on the existing FC41
 path: neither ``sqlalchemy_cubrid.pycubrid_dialect`` nor
 ``sqlalchemy_cubrid.aio_pycubrid_dialect`` import or call
-``pycubrid.compat`` anywhere, so SQLAlchemy cannot transparently gain typed
+``pycubrid.compat`` anywhere (pycubrid removes that namespace in 1.18.0),
+so SQLAlchemy cannot transparently gain typed
 FC3 binding merely because the driver now has it, and the dialect does not
 call pycubrid's lower-level compat APIs to manufacture that claim. The
 preferred outcome stays "no dialect implementation change" (per #483); these
@@ -118,45 +119,6 @@ class TestDialectDoesNotReferenceCompatNative:
             if hit in path.read_text(encoding="utf-8")
         }
         assert not offenders, f"dialect source references pycubrid.compat: {offenders}"
-
-
-class TestCompatNativeNotInvoked:
-    """Live: ordinary engine use never touches ``pycubrid.compat.native`` (#483)."""
-
-    def test_ordinary_use_never_calls_compat_native_connect(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        url = _sync_url()
-        if url.get_driver_name() != "pycubrid":
-            pytest.skip("pycubrid.compat.native is a pycubrid-only surface")
-        pycubrid_compat_native = pytest.importorskip("pycubrid.compat.native")
-
-        def _fail_if_called(*args: object, **kwargs: object) -> None:
-            raise AssertionError(
-                "pycubrid.compat.native.connect() must never be called by the dialect"
-            )
-
-        monkeypatch.setattr(pycubrid_compat_native, "connect", _fail_if_called)
-
-        engine = create_engine(url)
-        try:
-            with engine.begin() as conn:
-                conn.execute(sa.text("SELECT 1"))
-                meta = MetaData()
-                table = Table(
-                    "scalar_contract_compat_probe",
-                    meta,
-                    Column("id", Integer, primary_key=True, autoincrement=False),
-                    Column("n", Integer),
-                )
-                meta.drop_all(conn)
-                meta.create_all(conn)
-                conn.execute(table.insert(), {"id": 1, "n": 42})
-                got: int = conn.execute(select(table.c.n).where(table.c.id == 1)).scalar_one()
-                assert got == 42
-                meta.drop_all(conn)
-        finally:
-            engine.dispose()
 
 
 # ---------------------------------------------------------------------------
