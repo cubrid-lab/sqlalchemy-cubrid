@@ -251,7 +251,7 @@ CUBRID 10.2 및 11.4에서 Core/ORM, 동기/비동기 전 조합을 pycubrid 1.8
 | `cubrid+pycubrid://` (pycubrid 1.8.0 및 main) | LOB 핸들 `dict` (`lob_type`, `lob_length`, `file_locator`, ...) |
 | `cubrid+aiopycubrid://` (pycubrid 1.8.0 및 main) | `file_locator` 문자열 (`None`을 포함한 `LargeBinary` / `BLOB` 값 바인딩은 #500부터 정상 동작) |
 
-`LargeBinary` / `BLOB`의 경우 SQLAlchemy 결과 프로세서가 `TypeError`를 발생시킵니다. 내용을 읽으려면 서버에서 변환(`CLOB_TO_CHAR(col)`, `BLOB_TO_BIT(col)`)하거나, 대용량 텍스트는 `str`로 왕복되는 `sqlalchemy.Text`(CUBRID `STRING`)에 저장하세요. pycubrid의 LOB 핸들(cubrid-lab/pycubrid#441/#442, 완료)은 `pycubrid.compat.native`의 명시적 호출(`connection.lob()`, `cursor.fetch_lob()`, `cursor.bind_lob()`, 동기 전용)입니다. 방언은 이 모듈을 사용하지 않으며 pycubrid main(`9fbbc05`에서 확인)의 일반 조회는 여전히 로케이터를 반환하므로, `test_lob_value_contract.py`는 릴리스된 드라이버와 pycubrid main 양쪽에서 동일하게 strict xfail 처리합니다 — pycubrid가 일반 조회 동작을 바꾸면 xfail이 실패하는 XPASS로 바뀌어 조용히 통과하지 않습니다. 방언은 서버 변환을 대신 수행하지 않습니다. 모든 `BLOB` / `CLOB` 조회를 `BLOB_TO_BIT` / `CLOB_TO_CHAR`로 감싸면 생성되는 SQL이 바뀌고, `text()` 문에는 적용되지 않으며, 값 전체를 메모리에 올리기 때문입니다. [타입](TYPES.md)도 참고하세요.
+`LargeBinary` / `BLOB`의 경우 SQLAlchemy 결과 프로세서가 `TypeError`를 발생시킵니다. 내용을 읽으려면 서버에서 변환(`CLOB_TO_CHAR(col)`, `BLOB_TO_BIT(col)`)하거나, 대용량 텍스트는 `str`로 왕복되는 `sqlalchemy.Text`(CUBRID `STRING`)에 저장하세요. pycubrid의 LOB 핸들(cubrid-lab/pycubrid#441/#442, 완료)은 `pycubrid.compat.native`의 명시적 호출(`connection.lob()`, `cursor.fetch_lob()`, `cursor.bind_lob()`, 동기 전용)이며, pycubrid 1.18.0에서 이 네임스페이스가 제거됩니다. 방언은 이 모듈을 사용한 적이 없으며 pycubrid main(`9fbbc05`에서 확인)의 일반 조회는 여전히 로케이터를 반환하므로, `test_lob_value_contract.py`는 릴리스된 드라이버와 pycubrid main 양쪽에서 동일하게 strict xfail 처리합니다 — pycubrid가 일반 조회 동작을 바꾸면 xfail이 실패하는 XPASS로 바뀌어 조용히 통과하지 않습니다. 방언은 서버 변환을 대신 수행하지 않습니다. 모든 `BLOB` / `CLOB` 조회를 `BLOB_TO_BIT` / `CLOB_TO_CHAR`로 감싸면 생성되는 SQL이 바뀌고, `text()` 문에는 적용되지 않으며, 값 전체를 메모리에 올리기 때문입니다. [타입](TYPES.md)도 참고하세요.
 
 ### 7. `executemany`가 `None`에 이전 행의 값을 재사용 (방언 가드)
 
@@ -328,7 +328,7 @@ CUBRID 10.2 및 11.4에서 실제로 검증했습니다(#480). SQLAlchemy는 전
 
 ### 12. 일반 스칼라 실행은 pycubrid의 `compat.native` prepared 코어를 사용하지 않음
 
-pycubrid 1.8.0(지원 최저 버전)은 `pycubrid.compat.native` 아래에 추가적이고 선택적인 동기 prepared/typed 스칼라 바인딩 커서를 추가했습니다(INT32, UTF-8 `CHAR`, SQL `NULL`만 지원; cubrid-lab/pycubrid#439). `cubrid+pycubrid://`도 `cubrid+aiopycubrid://`도 이를 import하거나 호출하지 않습니다: SQLAlchemy는 모든 스칼라 바인딩(정수, UTF-8/CJK 문자열, `NULL`, 반복 실행, `executemany`, Core와 ORM)에 대해 테스트한 모든 드라이버에서 계속 일반 PEP 249 `execute()` / `executemany()` 경로(FC41)를 사용하며, 동작 차이나 방언 변경이 없습니다(#483; `test/test_scalar_execution_contract.py`는 방언 소스가 `pycubrid.compat`를 참조하지 않는지, 그리고 일반적인 사용에서 `pycubrid.compat.native.connect()`가 절대 호출되지 않는지도 검증합니다). typed prepared 실행을 사용하는 SQLAlchemy/DB-API 통합은 설치된 드라이버에 `compat.native`가 존재한다고 해서 자동으로 생기는 것이 아니라, 별도로 설계되고 릴리스되어야 하는 기능입니다.
+pycubrid 1.8.0(지원 최저 버전)은 `pycubrid.compat.native` 아래에 추가적이고 선택적인 동기 prepared/typed 스칼라 바인딩 커서를 추가했습니다(INT32, UTF-8 `CHAR`, SQL `NULL`만 지원; cubrid-lab/pycubrid#439; pycubrid 1.18.0에서 이 네임스페이스가 제거됩니다). `cubrid+pycubrid://`도 `cubrid+aiopycubrid://`도 이를 import하거나 호출하지 않습니다: SQLAlchemy는 모든 스칼라 바인딩(정수, UTF-8/CJK 문자열, `NULL`, 반복 실행, `executemany`, Core와 ORM)에 대해 테스트한 모든 드라이버에서 계속 일반 PEP 249 `execute()` / `executemany()` 경로(FC41)를 사용하며, 동작 차이나 방언 변경이 없습니다(#483; `test/test_scalar_execution_contract.py`는 방언 소스가 `pycubrid.compat`를 참조하지 않는지도 검증합니다). typed prepared 실행을 사용하는 SQLAlchemy/DB-API 통합은 설치된 드라이버에 `compat.native`가 존재한다고 해서 자동으로 생기는 것이 아니라, 별도로 설계되고 릴리스되어야 하는 기능입니다.
 
 ### 13. CUBRIDdb는 값을 서버에서 바인딩
 
