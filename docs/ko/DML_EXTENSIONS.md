@@ -153,6 +153,31 @@ VALUES (1, 'alice', 'alice@example.com')
 - `REPLACE INTO`는 `ON DUPLICATE KEY UPDATE`를 지원하지 않습니다. 제자리 갱신에는 `insert(...).on_duplicate_key_update(...)`를 사용하세요
 
 ---
+### 실행 가능한 예제
+
+전체 예제 코드는 [`samples/replace_into.py`](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/samples/replace_into.py)에서 확인할 수 있습니다.
+
+**필수 조건:** 권장 순수 Python 드라이버를 설치합니다.
+
+```bash
+pip install "sqlalchemy-cubrid[pycubrid]"
+```
+
+`CUBRID_SAMPLE_URL`에 테스트용 CUBRID 데이터베이스 URL을 설정한 후 저장소 루트에서 실행합니다.
+
+```bash
+python samples/replace_into.py
+```
+
+**예상 출력:**
+
+```text
+REPLACE INTO deletes the conflicting row and inserts the new row.
+Rows after REPLACE INTO:
+(1, 'Bob')
+```
+
+이 예제는 고유한 이름의 테이블을 생성하고 정리 과정에서 해당 테이블만 삭제합니다. 중복 키가 충돌하면 `REPLACE INTO`는 기존 행을 삭제한 후 새 행을 삽입합니다. 기존 행을 직접 `UPDATE`하는 작업이 아닙니다.
 
 ## MERGE 문
 

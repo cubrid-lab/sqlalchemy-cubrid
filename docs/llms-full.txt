@@ -2013,6 +2013,32 @@ VALUES (1, 'alice', 'alice@example.com')
 - `REPLACE INTO` does not support `ON DUPLICATE KEY UPDATE`; use `insert(...).on_duplicate_key_update(...)` for in-place updates
 
 ---
+### Runnable Example
+
+A complete, self-contained example is available in
+[`samples/replace_into.py`](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/samples/replace_into.py).
+
+**Prerequisites:** Install the recommended pure-Python driver:
+
+```bash
+pip install "sqlalchemy-cubrid[pycubrid]"
+```
+
+Set `CUBRID_SAMPLE_URL` to a disposable CUBRID database URL, then run the example from the repository root:
+
+```bash
+python samples/replace_into.py
+```
+
+**Expected output:**
+
+```text
+REPLACE INTO deletes the conflicting row and inserts the new row.
+Rows after REPLACE INTO:
+(1, 'Bob')
+```
+
+The example creates a uniquely named table and removes only that table during cleanup. On a duplicate-key conflict, `REPLACE INTO` deletes the existing row and inserts a new row; it does not perform an in-place `UPDATE`.
 
 ## MERGE Statement
 
