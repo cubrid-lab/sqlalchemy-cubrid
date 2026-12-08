@@ -107,6 +107,12 @@ products = Table(
 
 ---
 
+The following reference snippets build on shared setup. They assume the `engine`,
+`User`, and `Post` definitions above, as well as `Tag` and `post_tags` from
+[Relationships](#relationships), are available. They also assume the required tables
+have been created and, where needed, example rows exist. For a runnable beginner lab,
+start with [First Connection](QUICKSTART.md).
+
 ## Basic CRUD
 
 ### Create

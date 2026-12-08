@@ -14,6 +14,10 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [Unreleased]
 
+### Documentation
+
+- **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)).
+
 ## [1.12.5] - 2026-12-06
 
 This release raises the SQLAlchemy floor to 2.0.53, speeds up reflection, and fixes samples and contributor scripts.
