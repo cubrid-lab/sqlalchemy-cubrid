@@ -231,6 +231,8 @@ pre-commit run --all-files
 
 ## PR 지침
 
+이 저장소는 CUBRID Lab [PR 리뷰 표준](https://github.com/cubrid-lab/.github/blob/main/docs/PR_REVIEW_STANDARD.md)을 따릅니다. 병합 전에 자동 리뷰 결과(CodeRabbit, Greptile, 사용하는 경우 CodeQL)를 확인하고, 늦게 달린 코멘트를 포함해 모든 리뷰 코멘트에 답글을 남깁니다. 라이브러리 코드, 공개 API, CI·배포 워크플로, 릴리스 노트 변경에는 변경을 작성하지 않은 에이전트나 사람의 독립 검토가 추가로 필요하며, 작성자는 자신의 PR을 승인하지 않습니다. 이 가이드의 다른 규칙이 이보다 덜 요구하면 표준을 따릅니다.
+
 ### 제출 전
 
 1. `main`에서 **기능 브랜치를 만드세요**:
