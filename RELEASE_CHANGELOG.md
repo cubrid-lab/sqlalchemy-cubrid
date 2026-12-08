@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.6](https://github.com/cubrid-lab/sqlalchemy-cubrid/compare/v1.12.5...v1.12.6) (2026-12-08)
+
+
+### Documentation
+
+* link the organization PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1498)) ([0672737](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/06727377412b2bbc162f00f939f6432fce0a1594))
+
 ## [1.12.5](https://github.com/cubrid-lab/sqlalchemy-cubrid/compare/v1.12.4...v1.12.5) (2026-12-06)
 
 
