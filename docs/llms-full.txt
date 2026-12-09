@@ -2045,6 +2045,7 @@ The example creates a uniquely named table and removes only that table during cl
 ## MERGE Statement
 
 CUBRID supports the full SQL `MERGE` statement for conditional INSERT/UPDATE in a single operation.
+
 ### Runnable Example
 
 A complete example demonstrating both MERGE branches is available in
@@ -2054,6 +2055,7 @@ A complete example demonstrating both MERGE branches is available in
 
 ```bash
 pip install "sqlalchemy-cubrid[pycubrid]"
+
 ```
 The default URL targets the local test database:
 `cubrid+pycubrid://dba:@127.0.0.1:33000/testdb`.
@@ -2064,6 +2066,7 @@ To use another disposable database, set `CUBRID_SAMPLE_URL` in PowerShell:
 $env:CUBRID_SAMPLE_URL = "cubrid+pycubrid://USER:PASSWORD@HOST:33000/DATABASE"
 python samples\merge.py
 ```
+
 **Expected output:**
 
 ```text
