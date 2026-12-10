@@ -18,6 +18,7 @@ Set CUBRID_SAMPLE_URL to a disposable CUBRID database URL before running.
 """
 
 import os
+import sys
 from uuid import uuid4
 
 from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, select
@@ -78,10 +79,27 @@ def main() -> None:
                 print(row)
 
     finally:
+        operation_error = sys.exc_info()[1]
+        cleanup_errors = []
+
         try:
             for table in reversed(created_tables):
-                with engine.begin() as conn:
-                    table.drop(conn)
+                try:
+                    with engine.begin() as conn:
+                        table.drop(conn)
+                except Exception as exc:
+                    cleanup_errors.append((table.name, exc))
+
+            for table_name, error in cleanup_errors:
+                print(
+                    f"Warning: failed to drop table {table_name}: {error}",
+                    file=sys.stderr,
+                )
+
+            if cleanup_errors and operation_error is None:
+                table_name, error = cleanup_errors[0]
+                raise RuntimeError(f"Failed to clean up table {table_name}") from error
+
         finally:
             engine.dispose()
 

@@ -14,6 +14,10 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [Unreleased]
 
+### Documentation
+
+- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1450](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1450)) by @Kareenashinde15.
+
 ## [1.12.5] - 2026-12-06
 
 This release raises the SQLAlchemy floor to 2.0.53, speeds up reflection, and fixes samples and contributor scripts.
