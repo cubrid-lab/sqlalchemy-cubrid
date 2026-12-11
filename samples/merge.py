@@ -98,11 +98,22 @@ def main() -> None:
 
             if cleanup_errors and operation_error is None:
                 table_name, error = cleanup_errors[0]
-                raise RuntimeError(f"Failed to clean up table {table_name}") from error
+                raise RuntimeError(
+                    f"Failed to clean up table {table_name}"
+                ) from error
 
         finally:
-            engine.dispose()
-
+            disposal_error = sys.exc_info()[1]
+            try:
+                engine.dispose()
+            except Exception as exc:
+                if disposal_error is not None:
+                    print(
+                        f"Warning: failed to dispose engine: {exc}",
+                        file=sys.stderr,
+                    )
+                else:
+                    raise
 
 if __name__ == "__main__":
     main()
