@@ -98,9 +98,7 @@ def main() -> None:
 
             if cleanup_errors and operation_error is None:
                 table_name, error = cleanup_errors[0]
-                raise RuntimeError(
-                    f"Failed to clean up table {table_name}"
-                ) from error
+                raise RuntimeError(f"Failed to clean up table {table_name}") from error
 
         finally:
             disposal_error = sys.exc_info()[1]
