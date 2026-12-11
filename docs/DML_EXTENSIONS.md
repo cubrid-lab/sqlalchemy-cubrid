@@ -179,9 +179,41 @@ Rows after REPLACE INTO:
 
 The example creates a uniquely named table and removes only that table during cleanup. On a duplicate-key conflict, `REPLACE INTO` deletes the existing row and inserts a new row; it does not perform an in-place `UPDATE`.
 
+
 ## MERGE Statement
 
 CUBRID supports the full SQL `MERGE` statement for conditional INSERT/UPDATE in a single operation.
+
+### Runnable Example
+
+A complete example demonstrating both MERGE branches is available in
+[`samples/merge.py`](../samples/merge.py).
+
+**Prerequisites:** Use a disposable CUBRID database and install the recommended driver:
+
+```bash
+pip install "sqlalchemy-cubrid[pycubrid]"
+
+```
+The default URL targets the local test database:
+`cubrid+pycubrid://dba:@127.0.0.1:33000/testdb`.
+
+To use another disposable database, set `CUBRID_SAMPLE_URL` in PowerShell:
+
+```powershell
+$env:CUBRID_SAMPLE_URL = "cubrid+pycubrid://USER:PASSWORD@HOST:33000/DATABASE"
+python samples\merge.py
+```
+
+**Expected output:**
+
+```text
+MERGE updates the matched row and inserts the unmatched row.
+Target rows after MERGE:
+(1, 'Updated name')
+(2, 'New row')
+```
+The script creates two uniquely named tables and removes only those tables during cleanup. MERGE updates the matching row and inserts the new row.
 
 <a id="basic-usage-3"></a>
 
