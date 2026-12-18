@@ -104,7 +104,7 @@
 - **코멘트**: CUBRID는 테이블(예: `CREATE TABLE t (...) COMMENT = 'text'`)과 컬럼(예: `col TYPE COMMENT 'text'`) 모두 인라인 `COMMENT` 구문을 지원합니다. 방언은 `SetTableComment`, `DropTableComment`, `SetColumnComment` DDL 구성을 구현합니다. 코멘트 리플렉션은 `get_table_comment()`와 `get_columns()`의 컬럼 코멘트로 지원됩니다.
 - **IF NOT EXISTS / IF EXISTS**: CUBRID는 `CREATE TABLE IF NOT EXISTS`와 `DROP TABLE IF EXISTS`를 지원합니다. 기본 SA 컴파일러가 이를 네이티브로 처리합니다. CUBRID에는 `CREATE INDEX IF NOT EXISTS`와 `DROP INDEX IF EXISTS`가 없으므로 `CreateIndex(..., if_not_exists=True)`와 `DropIndex(..., if_exists=True)`는 `CompileError`를 발생시킵니다(#540, #533). 대신 `checkfirst=True` 또는 `inspect(conn).has_index()`를 사용하세요.
 - **임시 테이블**: CUBRID는 `CREATE TEMPORARY TABLE`이나 세션 범위 테이블을 지원하지 않습니다.
-- **다중 스키마**: CUBRID는 단일 스키마 모델로 동작합니다. MySQL은 데이터베이스를 스키마로 사용합니다. SQLite는 데이터베이스를 attach할 수 있지만 진정한 스키마 지원은 없습니다.
+- **다중 스키마**: 방언은 연결의 기본 스키마만 리플렉션하며 다른 소유자의 객체는 지원하지 않습니다. MySQL은 데이터베이스를 스키마로 사용합니다. SQLite는 데이터베이스를 attach할 수 있지만 진정한 스키마 지원은 없습니다.
 
 ---
 
@@ -204,8 +204,8 @@
 | 컬럼 코멘트 | ✅ | ✅ | ✅ | ❌ |
 | 뷰 이름 | ✅ | ✅ | ✅ | ✅ |
 | 뷰 정의 | ✅ | ✅ | ✅ | ✅ |
-| 스키마 이름 | ❌ | ✅ | ✅ | ❌ |
-| 시퀀스 | ❌ | ❌ | ✅ | ❌ |
+| 스키마 이름 (CUBRID는 기본 스키마만) | ⚠️ | ✅ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | `has_table` | ✅ | ✅ | ✅ | ✅ |
 | `has_index` | ✅ | ❌ | ✅ | ✅ |
 | `has_sequence` | ❌ | ❌ | ✅ | ❌ |
@@ -268,7 +268,7 @@ SQLAlchemy의 `AUTOCOMMIT` 수준도 모든 드라이버에서 받으며, 드라
 | 네이티브 enum | ✅ | ✅ | ✅ | ❌ |
 | 네이티브 불리언 | ❌ | ❌ | ✅ | ❌ |
 | 네이티브 decimal | ✅ | ✅ | ✅ | ❌ |
-| 시퀀스 | ❌ | ❌ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | ON UPDATE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | ON DELETE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | 자기 참조 FK | ✅ | ✅ | ✅ | ✅ |
@@ -518,9 +518,9 @@ stmt = (
 | RETURNING 절 | ❌ | CUBRID는 `INSERT/UPDATE/DELETE … RETURNING` 미지원 |
 | JSON 타입 | ✅ | `JSON_EXTRACT`를 통한 경로 표현식을 갖춘 네이티브 JSON 지원 (CUBRID 10.2+) |
 | 임시 테이블 | ❌ | CUBRID는 `CREATE TEMPORARY TABLE` 미지원 |
-| 다중 스키마 | ❌ | CUBRID는 단일 스키마 모델로 동작 |
+| 교차 스키마 리플렉션 | ❌ | 연결의 기본 스키마만 인식 |
 | CHECK 제약 리플렉션 | ❌ | CUBRID는 CHECK 제약을 파싱하지만 무시 |
-| 시퀀스 | ❌ | CUBRID는 대신 `AUTO_INCREMENT` 사용 |
+| SQLAlchemy `Sequence` | ❌ | 생성 키에는 `AUTO_INCREMENT` 사용; 서버 `SERIAL`과 컬렉션 `SEQUENCE`는 별개 |
 | Lateral 조인 | ❌ | `LATERAL` 키워드가 CUBRID에서 구문 오류 발생 |
 | 전문 검색 | ❌ | `MATCH … AGAINST` 구문이나 전문 인덱스 없음 |
 | 표준 EXPLAIN | ❌ | CUBRID는 대신 `SET TRACE ON` / `SHOW TRACE` 사용 (`trace_query()`로 지원) |

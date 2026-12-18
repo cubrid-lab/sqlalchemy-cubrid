@@ -188,7 +188,7 @@ class CubridDialect(default.DefaultDialect):
     supports_native_boolean = False       # Emulated via SMALLINT
     supports_native_enum = True            # Native ENUM('a','b') DDL
     supports_native_decimal = True
-    supports_sequences = False            # Uses AUTO_INCREMENT
+    supports_sequences = False            # SQLAlchemy Sequence API unsupported
     supports_default_values = True        # INSERT ... DEFAULT VALUES
     supports_empty_insert = True
     supports_multivalues_insert = True
@@ -219,7 +219,7 @@ class CubridDialect(default.DefaultDialect):
 | `get_unique_constraints()` | `db_index` + `SHOW INDEXES IN` (falls back to `SHOW CREATE TABLE` parsing only when `db_index` lists no index of the table or, on 11.2+, the name resolves to another owner's class with no unique index; with one, `SHOW INDEXES IN` raises `NoSuchTableError` first) |
 | `get_table_comment()` | `db_class.comment` |
 | `get_check_constraints()` | Returns `[]` (CUBRID ignores CHECK) |
-| `get_schema_names()` | Returns `[]` (no schema objects) |
+| `get_schema_names()` | Returns the default schema when known, otherwise `[]` |
 | `has_table()` | Parameterized query on `db_class` |
 | `has_index()` | Query on `db_index` |
 | `has_sequence()` | Returns `False` always |
@@ -303,7 +303,7 @@ the current set.
 
 ## 5. Known Limitations
 
-Limitations imposed by CUBRID itself (not the dialect):
+Server and dialect capabilities and limitations:
 
 | Feature | Status | Reason |
 |---|---|---|
@@ -311,8 +311,8 @@ Limitations imposed by CUBRID itself (not the dialect):
 | Native `BOOLEAN` | ⚠️ | Emulated via `SMALLINT` (0/1) |
 | `JSON` type | ✅ | Native JSON type/functions are supported in CUBRID 10.2+ and mapped by the dialect |
 | `ARRAY` type | ❌ | Use `SET` / `MULTISET` / `SEQUENCE` collections |
-| Sequences | ❌ | CUBRID uses `AUTO_INCREMENT` |
-| Multi-schema | ❌ | Single-schema model |
+| SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` and collection `SEQUENCE` are distinct |
+| Cross-schema reflection | ❌ | Only the connection’s default schema is recognized |
 | Temporary tables | ❌ | CUBRID has no `CREATE TEMPORARY TABLE` |
 | `IS DISTINCT FROM` | ❌ | Not a CUBRID SQL operator |
 | `RELEASE SAVEPOINT` | ❌ | Dialect implements as no-op |

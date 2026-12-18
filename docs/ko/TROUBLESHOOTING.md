@@ -45,7 +45,7 @@ sqlalchemy-cubrid의 흔한 문제에 대한 종합 해결책 — 연결 설정,
   - [스키마 지원 없음](#스키마-지원-없음)
 - [ORM 문제](#orm-문제)
   - [autoincrement와 lastrowid](#autoincrement와-lastrowid)
-  - [시퀀스 없음 — AUTO_INCREMENT 사용](#시퀀스-없음--auto_increment-사용)
+  - [SQLAlchemy Sequence — AUTO_INCREMENT 사용](#sqlalchemy-sequence--auto_increment-사용)
   - [릴레이션십 캐스케이드 동작](#릴레이션십-캐스케이드-동작)
   - [대량 삽입 성능](#대량-삽입-성능)
 - [DML 확장 문제](#dml-확장-문제)
@@ -881,10 +881,10 @@ print(views)  # ['my_view', 'active_users_view']
 
 ### 스키마 지원 없음
 
-**CUBRID는 단일 스키마 모델을 사용합니다.** PostgreSQL과 달리 데이터베이스 내에 여러 스키마 개념이 없습니다.
+**방언은 연결의 기본 스키마만 리플렉션합니다.** CUBRID 11.2 이상 카탈로그에는 다른 소유자의 객체도 보일 수 있지만 소유자 지정 교차 스키마 리플렉션은 지원하지 않습니다.
 
 ```python
-# 잘못됨 — CUBRID는 schema 파라미터 미지원
+# 기본 스키마가 아니면 테이블 이름을 반환하지 않음
 inspector.get_table_names(schema="public")
 
 # 올바름 — schema 생략
@@ -904,7 +904,7 @@ tables = inspector.get_table_names(schema=schema)
 
 ### autoincrement와 lastrowid
 
-**CUBRID는 자동 생성 기본 키에 (시퀀스가 아니라) `AUTO_INCREMENT`를 사용합니다**:
+**자동 생성 기본 키에는 `AUTO_INCREMENT`를 사용합니다**:
 
 ```python
 class User(Base):
@@ -928,7 +928,9 @@ with Session(engine) as session:
 
 ---
 
-### 시퀀스 없음 — AUTO_INCREMENT 사용
+<a id="시퀀스-없음--auto_increment-사용"></a>
+
+### SQLAlchemy Sequence — AUTO_INCREMENT 사용
 
 **증상:**
 
@@ -936,10 +938,10 @@ with Session(engine) as session:
 CompileError: sequences are not supported by this dialect
 ```
 
-**원인:** CUBRID는 SQL 시퀀스를 지원하지 않습니다. 대신 `AUTO_INCREMENT` 컬럼을 사용하세요:
+**원인:** 이 방언은 SQLAlchemy `Sequence`를 지원하지 않습니다. CUBRID 서버의 [SERIAL 객체](https://www.cubrid.org/manual/en/11.4/sql/schema/serial_stmt.html)는 숫자를 생성하고 `SEQUENCE` 컬렉션 타입은 순서 있는 값을 담습니다. 둘 다 해당 API로 제공되지 않습니다. 생성 키에는 `AUTO_INCREMENT` 컬럼을 사용하세요:
 
 ```python
-# 잘못됨 — 시퀀스 미지원
+# 잘못됨 — 이 방언은 SQLAlchemy Sequence를 지원하지 않음
 from sqlalchemy import Sequence
 id = Column(Integer, Sequence("user_id_seq"), primary_key=True)
 

@@ -4332,7 +4332,7 @@ High-level overview by feature category.
 - **Comments**: CUBRID supports inline `COMMENT` syntax for both tables (e.g., `CREATE TABLE t (...) COMMENT = 'text'`) and columns (e.g., `col TYPE COMMENT 'text'`). The dialect implements `SetTableComment`, `DropTableComment`, and `SetColumnComment` DDL constructs. Comment reflection is supported via `get_table_comment()` and column comments in `get_columns()`.
 - **IF NOT EXISTS / IF EXISTS**: CUBRID supports `CREATE TABLE IF NOT EXISTS` and `DROP TABLE IF EXISTS`. The base SA compiler handles these natively. CUBRID has no `CREATE INDEX IF NOT EXISTS` or `DROP INDEX IF EXISTS`, so `CreateIndex(..., if_not_exists=True)` and `DropIndex(..., if_exists=True)` raise `CompileError` (#540, #533); use `checkfirst=True` or `inspect(conn).has_index()` instead.
 - **Temporary tables**: CUBRID does not support `CREATE TEMPORARY TABLE` or session-scoped tables.
-- **Multiple schemas**: CUBRID operates in a single-schema model. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
+- **Multiple schemas**: The dialect reflects only the connection’s default schema, not owner-qualified cross-schema objects. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
 
 ---
 
@@ -4431,8 +4431,8 @@ High-level overview by feature category.
 | Column comments | ✅ | ✅ | ✅ | ❌ |
 | View names | ✅ | ✅ | ✅ | ✅ |
 | View definitions | ✅ | ✅ | ✅ | ✅ |
-| Schema names | ❌ | ✅ | ✅ | ❌ |
-| Sequences | ❌ | ❌ | ✅ | ❌ |
+| Schema names (default only on CUBRID) | ⚠️ | ✅ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | `has_table` | ✅ | ✅ | ✅ | ✅ |
 | `has_index` | ✅ | ❌ | ✅ | ✅ |
 | `has_sequence` | ❌ | ❌ | ✅ | ❌ |
@@ -4495,7 +4495,7 @@ SQLAlchemy's `AUTOCOMMIT` level is also accepted on every driver; it switches th
 | Native enum | ✅ | ✅ | ✅ | ❌ |
 | Native boolean | ❌ | ❌ | ✅ | ❌ |
 | Native decimal | ✅ | ✅ | ✅ | ❌ |
-| Sequences | ❌ | ❌ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | ON UPDATE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | ON DELETE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | Self-referential FKs | ✅ | ✅ | ✅ | ✅ |
@@ -4746,10 +4746,10 @@ Features not currently supported that may be added in future releases, depending
 | RETURNING clause | ❌ | CUBRID does not support `INSERT/UPDATE/DELETE … RETURNING` |
 | JSON type | ✅ | Native JSON support (CUBRID 10.2+) with path expressions via `JSON_EXTRACT` |
 | Temporary tables | ❌ | CUBRID does not support `CREATE TEMPORARY TABLE` |
-| Multiple schemas | ❌ | CUBRID operates in a single-schema model |
+| Cross-schema reflection | ❌ | Only the connection’s default schema is recognized |
 
 | Check constraint reflection | ❌ | CUBRID parses but ignores CHECK constraints |
-| Sequences | ❌ | CUBRID uses `AUTO_INCREMENT` instead |
+| SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` and collection `SEQUENCE` are distinct |
 | Lateral joins | ❌ | `LATERAL` keyword causes syntax error in CUBRID |
 | Full-text search | ❌ | No `MATCH … AGAINST` syntax or full-text indexes |
 | Standard EXPLAIN | ❌ | CUBRID uses `SET TRACE ON` / `SHOW TRACE` instead (supported via `trace_query()`) |
@@ -4943,9 +4943,9 @@ not verified. Driver versions below are Python driver versions, not CUBRID serve
 | Interval type | ❌ | Not supported by CUBRID |
 | RETURNING clause | ❌ | `INSERT/UPDATE/DELETE ... RETURNING` not supported |
 | BOOLEAN | ⚠️ | Mapped to SMALLINT (0/1) — no native boolean. `col.is_(True)` / `is_not(False)` etc. are emulated with null-safe `<=>` (`col <=> 1`, `(col <=> 1) = 0`) because CUBRID's `IS` accepts only `NULL`/`TRUE`/`FALSE` (#465); `IS [NOT] NULL`, `col == True` and `not_(col)` compile natively. The dialect groups a boolean expression used as a SELECT-list item, a CAST or function argument, or a window `ORDER BY`/`PARTITION BY`, so `select(and_(...))`, `select(exists()...)` and `over(order_by=exists())` work (#966, #968, #970); a boolean expression is still rejected as a `GROUP BY` item. See [Boolean SELECT-list items](FEATURE_SUPPORT.md#query-features) for the supported positions and that limitation, and [Boolean predicates](TYPES.md#boolean-predicates) for `IS`/`IS NOT` |
-| Sequences | ❌ | CUBRID uses AUTO_INCREMENT only |
+| SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` objects and `SEQUENCE` collections are distinct |
 | CHECK constraint reflection | ❌ | `get_check_constraints()` returns empty list |
-| Multi-schema | ❌ | CUBRID has single-schema model |
+| Cross-schema reflection | ❌ | The dialect recognizes only the connection’s default schema |
 | RELEASE SAVEPOINT | ❌ | No-op (CUBRID doesn't support it) |
 | Lateral joins | ❌ | CUBRID lacks LATERAL subquery support |
 | Full-text search | ❌ | No MATCH … AGAINST syntax |
@@ -5673,7 +5673,7 @@ Comprehensive solutions for common sqlalchemy-cubrid issues — connection setup
   - [Missing Schema Support](#missing-schema-support)
 - [ORM Issues](#orm-issues)
   - [autoincrement and lastrowid](#autoincrement-and-lastrowid)
-  - [No Sequences — Use AUTO_INCREMENT](#no-sequences--use-auto_increment)
+  - [SQLAlchemy Sequence — Use AUTO_INCREMENT](#sqlalchemy-sequence--use-auto_increment)
   - [Relationship Cascade Behavior](#relationship-cascade-behavior)
   - [Bulk Insert Performance](#bulk-insert-performance)
 - [DML Extension Issues](#dml-extension-issues)
@@ -6515,10 +6515,10 @@ print(views)  # ['my_view', 'active_users_view']
 
 ### Missing Schema Support
 
-**CUBRID uses a single-schema model.** Unlike PostgreSQL, there is no concept of multiple schemas within a database.
+**The dialect reflects only the connection’s default schema.** CUBRID 11.2+ catalogs can expose objects owned by other users, but owner-qualified cross-schema reflection is not supported.
 
 ```python
-# WRONG — CUBRID doesn't support schema parameter
+# A non-default schema returns no table names
 inspector.get_table_names(schema="public")
 
 # CORRECT — omit schema
@@ -6538,7 +6538,7 @@ tables = inspector.get_table_names(schema=schema)
 
 ### autoincrement and lastrowid
 
-**CUBRID uses `AUTO_INCREMENT`** (not sequences) for auto-generated primary keys:
+**Use `AUTO_INCREMENT`** for auto-generated primary keys:
 
 ```python
 class User(Base):
@@ -6562,7 +6562,9 @@ The dialect implements `get_lastrowid()` in `CubridExecutionContext` which calls
 
 ---
 
-### No Sequences — Use AUTO_INCREMENT
+<a id="no-sequences--use-auto_increment"></a>
+
+### SQLAlchemy Sequence — Use AUTO_INCREMENT
 
 **Symptom:**
 
@@ -6570,10 +6572,10 @@ The dialect implements `get_lastrowid()` in `CubridExecutionContext` which calls
 CompileError: sequences are not supported by this dialect
 ```
 
-**Cause:** CUBRID does not support SQL sequences. Use `AUTO_INCREMENT` columns instead:
+**Cause:** This dialect does not support SQLAlchemy `Sequence`. CUBRID server [SERIAL objects](https://www.cubrid.org/manual/en/11.4/sql/schema/serial_stmt.html) generate numbers; the `SEQUENCE` collection type holds ordered values. Neither is exposed through that API. Use `AUTO_INCREMENT` columns for generated keys:
 
 ```python
-# WRONG — sequences not supported
+# WRONG — SQLAlchemy Sequence is not supported by this dialect
 from sqlalchemy import Sequence
 id = Column(Integer, Sequence("user_id_seq"), primary_key=True)
 

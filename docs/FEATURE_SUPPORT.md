@@ -102,7 +102,7 @@ High-level overview by feature category.
 - **Comments**: CUBRID supports inline `COMMENT` syntax for both tables (e.g., `CREATE TABLE t (...) COMMENT = 'text'`) and columns (e.g., `col TYPE COMMENT 'text'`). The dialect implements `SetTableComment`, `DropTableComment`, and `SetColumnComment` DDL constructs. Comment reflection is supported via `get_table_comment()` and column comments in `get_columns()`.
 - **IF NOT EXISTS / IF EXISTS**: CUBRID supports `CREATE TABLE IF NOT EXISTS` and `DROP TABLE IF EXISTS`. The base SA compiler handles these natively. CUBRID has no `CREATE INDEX IF NOT EXISTS` or `DROP INDEX IF EXISTS`, so `CreateIndex(..., if_not_exists=True)` and `DropIndex(..., if_exists=True)` raise `CompileError` (#540, #533); use `checkfirst=True` or `inspect(conn).has_index()` instead.
 - **Temporary tables**: CUBRID does not support `CREATE TEMPORARY TABLE` or session-scoped tables.
-- **Multiple schemas**: CUBRID operates in a single-schema model. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
+- **Multiple schemas**: The dialect reflects only the connection’s default schema, not owner-qualified cross-schema objects. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
 
 ---
 
@@ -201,8 +201,8 @@ High-level overview by feature category.
 | Column comments | ✅ | ✅ | ✅ | ❌ |
 | View names | ✅ | ✅ | ✅ | ✅ |
 | View definitions | ✅ | ✅ | ✅ | ✅ |
-| Schema names | ❌ | ✅ | ✅ | ❌ |
-| Sequences | ❌ | ❌ | ✅ | ❌ |
+| Schema names (default only on CUBRID) | ⚠️ | ✅ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | `has_table` | ✅ | ✅ | ✅ | ✅ |
 | `has_index` | ✅ | ❌ | ✅ | ✅ |
 | `has_sequence` | ❌ | ❌ | ✅ | ❌ |
@@ -265,7 +265,7 @@ SQLAlchemy's `AUTOCOMMIT` level is also accepted on every driver; it switches th
 | Native enum | ✅ | ✅ | ✅ | ❌ |
 | Native boolean | ❌ | ❌ | ✅ | ❌ |
 | Native decimal | ✅ | ✅ | ✅ | ❌ |
-| Sequences | ❌ | ❌ | ✅ | ❌ |
+| SQLAlchemy `Sequence` | ❌ | ❌ | ✅ | ❌ |
 | ON UPDATE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | ON DELETE CASCADE | ✅ | ✅ | ✅ | ✅ |
 | Self-referential FKs | ✅ | ✅ | ✅ | ✅ |
@@ -516,10 +516,10 @@ Features not currently supported that may be added in future releases, depending
 | RETURNING clause | ❌ | CUBRID does not support `INSERT/UPDATE/DELETE … RETURNING` |
 | JSON type | ✅ | Native JSON support (CUBRID 10.2+) with path expressions via `JSON_EXTRACT` |
 | Temporary tables | ❌ | CUBRID does not support `CREATE TEMPORARY TABLE` |
-| Multiple schemas | ❌ | CUBRID operates in a single-schema model |
+| Cross-schema reflection | ❌ | Only the connection’s default schema is recognized |
 
 | Check constraint reflection | ❌ | CUBRID parses but ignores CHECK constraints |
-| Sequences | ❌ | CUBRID uses `AUTO_INCREMENT` instead |
+| SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` and collection `SEQUENCE` are distinct |
 | Lateral joins | ❌ | `LATERAL` keyword causes syntax error in CUBRID |
 | Full-text search | ❌ | No `MATCH … AGAINST` syntax or full-text indexes |
 | Standard EXPLAIN | ❌ | CUBRID uses `SET TRACE ON` / `SHOW TRACE` instead (supported via `trace_query()`) |

@@ -98,7 +98,7 @@ class Requirements(SuiteRequirements):
 
     @property
     def sequences(self) -> compound:
-        """CUBRID does not support sequences."""
+        """The dialect does not support SQLAlchemy sequences."""
         return _closed()
 
     @property

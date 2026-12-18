@@ -190,7 +190,7 @@ class CubridDialect(default.DefaultDialect):
     supports_native_boolean = False       # SMALLINT로 에뮬레이트
     supports_native_enum = True            # 네이티브 ENUM('a','b') DDL
     supports_native_decimal = True
-    supports_sequences = False            # AUTO_INCREMENT 사용
+    supports_sequences = False            # SQLAlchemy Sequence API 미지원
     supports_default_values = True        # INSERT ... DEFAULT VALUES
     supports_empty_insert = True
     supports_multivalues_insert = True
@@ -221,7 +221,7 @@ class CubridDialect(default.DefaultDialect):
 | `get_unique_constraints()` | `db_index` + `SHOW INDEXES IN` (`db_index`에 해당 테이블의 인덱스가 하나도 없거나, 11.2+에서 이름이 유니크 인덱스가 없는 다른 소유자의 클래스로 해석될 때에만 `SHOW CREATE TABLE` 파싱으로 폴백합니다. 유니크 인덱스가 있으면 `SHOW INDEXES IN`이 먼저 `NoSuchTableError`를 발생시킵니다) |
 | `get_table_comment()` | `db_class.comment` |
 | `get_check_constraints()` | `[]` 반환 (CUBRID는 CHECK를 무시) |
-| `get_schema_names()` | `[]` 반환 (스키마 객체 없음) |
+| `get_schema_names()` | 기본 스키마를 알면 그 이름을, 아니면 `[]` 반환 |
 | `has_table()` | `db_class`에 대한 파라미터화된 쿼리 |
 | `has_index()` | `db_index`에 대한 쿼리 |
 | `has_sequence()` | 항상 `False` 반환 |
@@ -304,7 +304,7 @@ not repo" --collect-only`를 실행하거나 `offline-tests` CI job 출력에서
 
 ## 5. 알려진 한계
 
-(방언이 아니라) CUBRID 자체가 부과하는 한계:
+서버와 방언의 기능 및 한계:
 
 | 기능 | 상태 | 이유 |
 |---|---|---|
@@ -312,8 +312,8 @@ not repo" --collect-only`를 실행하거나 `offline-tests` CI job 출력에서
 | 네이티브 `BOOLEAN` | ⚠️ | `SMALLINT`(0/1)로 에뮬레이트 |
 | `JSON` 타입 | ✅ | 네이티브 JSON 타입/함수는 CUBRID 10.2+에서 지원되며 방언이 매핑함 |
 | `ARRAY` 타입 | ❌ | `SET` / `MULTISET` / `SEQUENCE` 컬렉션을 사용 |
-| 시퀀스 | ❌ | CUBRID는 `AUTO_INCREMENT`를 사용 |
-| 다중 스키마 | ❌ | 단일 스키마 모델 |
+| SQLAlchemy `Sequence` | ❌ | 생성 키에는 `AUTO_INCREMENT` 사용; 서버 `SERIAL`과 컬렉션 `SEQUENCE`는 별개 |
+| 교차 스키마 리플렉션 | ❌ | 연결의 기본 스키마만 인식 |
 | 임시 테이블 | ❌ | CUBRID에는 `CREATE TEMPORARY TABLE`이 없음 |
 | `IS DISTINCT FROM` | ❌ | CUBRID SQL 연산자가 아님 |
 | `RELEASE SAVEPOINT` | ❌ | 방언이 no-op으로 구현 |

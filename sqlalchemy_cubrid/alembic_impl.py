@@ -505,7 +505,7 @@ class CubridImpl(DefaultImpl):
     def _fk_match_key(fk: sa.ForeignKeyConstraint) -> tuple[Any, ...]:
         """Identify a foreign key by its columns, ignoring name and actions.
 
-        The target schema is left out: CUBRID is single-schema and
+        The target schema is left out: the dialect reflects one effective schema and
         ``get_foreign_keys()`` sets ``referred_schema`` to the schema it was
         called with (``None`` by default), while a model may name the owner
         explicitly, so including it would only cause mismatches.

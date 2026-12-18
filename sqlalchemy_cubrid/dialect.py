@@ -1562,7 +1562,7 @@ class CubridDialect(default.DefaultDialect):
     def get_schema_names(self, connection: Any, **kw: Any) -> list[str]:
         """Return the schema names visible to this connection.
 
-        CUBRID exposes a single effective schema per connection (the current
+        The dialect recognizes one effective schema per connection (the current
         user's schema, as reported by ``SELECT SCHEMA()``; see
         :meth:`_get_default_schema_name`).  This dialect therefore operates in a
         consistent single-schema mode: the only schema name it recognises is the
@@ -1580,7 +1580,7 @@ class CubridDialect(default.DefaultDialect):
         return [self.default_schema_name]
 
     def _schema_is_default(self, schema: str | None) -> bool:
-        """Return whether *schema* refers to this connection's only schema.
+        """Return whether *schema* refers to the dialect's effective schema.
 
         ``schema is None`` means "the default schema" in SQLAlchemy, so it is
         always accepted; a non-``None`` schema is accepted only when it matches
@@ -1628,9 +1628,9 @@ class CubridDialect(default.DefaultDialect):
     def _raise_if_non_default_schema(self, schema: str | None, object_name: str) -> None:
         """Raise :class:`NoSuchTableError` if *schema* is not the default schema.
 
-        CUBRID exposes a single effective schema per connection, so an object
-        qualified with any non-default schema cannot exist.  Object-detail
-        reflection methods (columns, PK/FK/unique constraints, indexes, view
+        The dialect does not reflect objects qualified with a non-default
+        schema. Object-detail reflection methods (columns, PK/FK/unique
+        constraints, indexes, view
         definition, table comment) call this to report the object as missing
         rather than silently returning empty metadata (which would mask a real
         "not found").  List/existence methods instead return empty/false via
@@ -1975,7 +1975,7 @@ class CubridDialect(default.DefaultDialect):
         schema: str | None = None,
         **kw: Any,
     ) -> bool:
-        """CUBRID does not support sequences."""
+        """The dialect does not support SQLAlchemy sequences."""
         return False
 
     # ----- Connection lifecycle -----
