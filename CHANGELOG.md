@@ -14,9 +14,14 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [Unreleased]
 
+## [1.12.6] - 2026-12-19
+
 ### Documentation
 
 - **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)) by @Riyanshverma.
+
+* clarify ORM cookbook setup prerequisites ([#1501](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1501)) ([397447a](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/397447aa84ec659324e9b4038080230f230748e4)) by @Riyanshverma
+* link the organization PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1498)) ([0672737](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/06727377412b2bbc162f00f939f6432fce0a1594)) by @yeongseon
 
 ## [1.12.5] - 2026-12-06
 
