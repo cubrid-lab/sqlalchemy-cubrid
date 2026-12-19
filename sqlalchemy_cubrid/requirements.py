@@ -109,7 +109,10 @@ class Requirements(SuiteRequirements):
 
     @property
     def schemas(self) -> compound:
-        """CUBRID does not support multiple schemas."""
+        """The dialect reflects only the connection's default schema.
+
+        Owner-qualified cross-schema reflection is unsupported.
+        """
         return _closed()
 
     @property

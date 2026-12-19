@@ -94,7 +94,7 @@ High-level overview by feature category.
 | CREATE … IF NOT EXISTS | ✅ | ✅ | ✅ | ✅ |
 | DROP … IF EXISTS | ✅ | ✅ | ✅ | ✅ |
 | Temporary tables | ❌ | ✅ | ✅ | ✅ |
-| Multiple schemas | ❌ | ✅ | ✅ | ⚠️ |
+| Cross-schema reflection | ❌ | ✅ | ✅ | ⚠️ |
 
 ### Notes
 
@@ -102,7 +102,7 @@ High-level overview by feature category.
 - **Comments**: CUBRID supports inline `COMMENT` syntax for both tables (e.g., `CREATE TABLE t (...) COMMENT = 'text'`) and columns (e.g., `col TYPE COMMENT 'text'`). The dialect implements `SetTableComment`, `DropTableComment`, and `SetColumnComment` DDL constructs. Comment reflection is supported via `get_table_comment()` and column comments in `get_columns()`.
 - **IF NOT EXISTS / IF EXISTS**: CUBRID supports `CREATE TABLE IF NOT EXISTS` and `DROP TABLE IF EXISTS`. The base SA compiler handles these natively. CUBRID has no `CREATE INDEX IF NOT EXISTS` or `DROP INDEX IF EXISTS`, so `CreateIndex(..., if_not_exists=True)` and `DropIndex(..., if_exists=True)` raise `CompileError` (#540, #533); use `checkfirst=True` or `inspect(conn).has_index()` instead.
 - **Temporary tables**: CUBRID does not support `CREATE TEMPORARY TABLE` or session-scoped tables.
-- **Multiple schemas**: The dialect reflects only the connection’s default schema, not owner-qualified cross-schema objects. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
+- **Cross-schema reflection**: The dialect reflects only the connection’s default schema, not owner-qualified cross-schema objects. MySQL uses databases as schemas. SQLite can attach databases but does not have true schema support.
 
 ---
 
@@ -517,7 +517,6 @@ Features not currently supported that may be added in future releases, depending
 | JSON type | ✅ | Native JSON support (CUBRID 10.2+) with path expressions via `JSON_EXTRACT` |
 | Temporary tables | ❌ | CUBRID does not support `CREATE TEMPORARY TABLE` |
 | Cross-schema reflection | ❌ | Only the connection’s default schema is recognized |
-
 | Check constraint reflection | ❌ | CUBRID parses but ignores CHECK constraints |
 | SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` and collection `SEQUENCE` are distinct |
 | Lateral joins | ❌ | `LATERAL` keyword causes syntax error in CUBRID |

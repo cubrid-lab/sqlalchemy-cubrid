@@ -96,7 +96,7 @@
 | CREATE … IF NOT EXISTS | ✅ | ✅ | ✅ | ✅ |
 | DROP … IF EXISTS | ✅ | ✅ | ✅ | ✅ |
 | 임시 테이블 | ❌ | ✅ | ✅ | ✅ |
-| 다중 스키마 | ❌ | ✅ | ✅ | ⚠️ |
+| 교차 스키마 리플렉션 | ❌ | ✅ | ✅ | ⚠️ |
 
 ### 참고
 
@@ -104,7 +104,7 @@
 - **코멘트**: CUBRID는 테이블(예: `CREATE TABLE t (...) COMMENT = 'text'`)과 컬럼(예: `col TYPE COMMENT 'text'`) 모두 인라인 `COMMENT` 구문을 지원합니다. 방언은 `SetTableComment`, `DropTableComment`, `SetColumnComment` DDL 구성을 구현합니다. 코멘트 리플렉션은 `get_table_comment()`와 `get_columns()`의 컬럼 코멘트로 지원됩니다.
 - **IF NOT EXISTS / IF EXISTS**: CUBRID는 `CREATE TABLE IF NOT EXISTS`와 `DROP TABLE IF EXISTS`를 지원합니다. 기본 SA 컴파일러가 이를 네이티브로 처리합니다. CUBRID에는 `CREATE INDEX IF NOT EXISTS`와 `DROP INDEX IF EXISTS`가 없으므로 `CreateIndex(..., if_not_exists=True)`와 `DropIndex(..., if_exists=True)`는 `CompileError`를 발생시킵니다(#540, #533). 대신 `checkfirst=True` 또는 `inspect(conn).has_index()`를 사용하세요.
 - **임시 테이블**: CUBRID는 `CREATE TEMPORARY TABLE`이나 세션 범위 테이블을 지원하지 않습니다.
-- **다중 스키마**: 방언은 연결의 기본 스키마만 리플렉션하며 다른 소유자의 객체는 지원하지 않습니다. MySQL은 데이터베이스를 스키마로 사용합니다. SQLite는 데이터베이스를 attach할 수 있지만 진정한 스키마 지원은 없습니다.
+- **교차 스키마 리플렉션**: 방언은 연결의 기본 스키마만 리플렉션하며 다른 소유자의 객체는 지원하지 않습니다. MySQL은 데이터베이스를 스키마로 사용합니다. SQLite는 데이터베이스를 attach할 수 있지만 진정한 스키마 지원은 없습니다.
 
 ---
 
