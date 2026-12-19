@@ -43,7 +43,7 @@ Comprehensive solutions for common sqlalchemy-cubrid issues — connection setup
   - [Missing Schema Support](#missing-schema-support)
 - [ORM Issues](#orm-issues)
   - [autoincrement and lastrowid](#autoincrement-and-lastrowid)
-  - [No Sequences — Use AUTO_INCREMENT](#no-sequences--use-auto_increment)
+  - [SQLAlchemy Sequence — Use AUTO_INCREMENT](#sqlalchemy-sequence--use-auto_increment)
   - [Relationship Cascade Behavior](#relationship-cascade-behavior)
   - [Bulk Insert Performance](#bulk-insert-performance)
 - [DML Extension Issues](#dml-extension-issues)
@@ -885,10 +885,10 @@ print(views)  # ['my_view', 'active_users_view']
 
 ### Missing Schema Support
 
-**CUBRID uses a single-schema model.** Unlike PostgreSQL, there is no concept of multiple schemas within a database.
+**The dialect reflects only the connection’s default schema.** CUBRID 11.2+ catalogs can expose objects owned by other users, but owner-qualified cross-schema reflection is not supported.
 
 ```python
-# WRONG — CUBRID doesn't support schema parameter
+# A non-default schema returns no table names
 inspector.get_table_names(schema="public")
 
 # CORRECT — omit schema
@@ -908,7 +908,7 @@ tables = inspector.get_table_names(schema=schema)
 
 ### autoincrement and lastrowid
 
-**CUBRID uses `AUTO_INCREMENT`** (not sequences) for auto-generated primary keys:
+**Use `AUTO_INCREMENT`** for auto-generated primary keys:
 
 ```python
 class User(Base):
@@ -932,7 +932,9 @@ The dialect implements `get_lastrowid()` in `CubridExecutionContext` which calls
 
 ---
 
-### No Sequences — Use AUTO_INCREMENT
+<a id="no-sequences--use-auto_increment"></a>
+
+### SQLAlchemy Sequence — Use AUTO_INCREMENT
 
 **Symptom:**
 
@@ -940,10 +942,10 @@ The dialect implements `get_lastrowid()` in `CubridExecutionContext` which calls
 CompileError: sequences are not supported by this dialect
 ```
 
-**Cause:** CUBRID does not support SQL sequences. Use `AUTO_INCREMENT` columns instead:
+**Cause:** This dialect does not support SQLAlchemy `Sequence`. CUBRID server [SERIAL objects](https://www.cubrid.org/manual/en/11.4/sql/schema/serial_stmt.html) generate numbers; the `SEQUENCE` collection type holds ordered values. Neither is exposed through that API. Use `AUTO_INCREMENT` columns for generated keys:
 
 ```python
-# WRONG — sequences not supported
+# WRONG — SQLAlchemy Sequence is not supported by this dialect
 from sqlalchemy import Sequence
 id = Column(Integer, Sequence("user_id_seq"), primary_key=True)
 

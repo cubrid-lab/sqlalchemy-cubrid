@@ -280,8 +280,8 @@ Read back: saved from asyncio
 ## 已知限制
 
 - **不支持 `RETURNING`** —— 不支持 `INSERT/UPDATE/DELETE ... RETURNING`；ORM 可用 `await session.flush()` 将 `id` 写入对象（参见 [Async 快速开始](#async)）；Core 则在语句执行后使用 `cursor.lastrowid` / `SELECT LAST_INSERT_ID()`。
-- **不支持序列** —— CUBRID 仅使用 `AUTO_INCREMENT`
-- **每个连接只有一个有效 schema** —— CUBRID 暴露当前用户的 schema；`get_schema_names()` 只报告该 schema，各反射方法对 `schema=` 的处理保持一致（默认 schema 正常反射，其他 schema 返回空的表/视图列表）。不支持通过 owner 限定名称进行跨 schema 反射。
+- **不支持 SQLAlchemy `Sequence`** —— 生成主键使用 `AUTO_INCREMENT`；服务器 `SERIAL` 对象与 `SEQUENCE` 集合不同。
+- **每个连接只有一个有效 schema** —— 方言识别连接的默认 schema；`get_schema_names()` 只报告该 schema，各反射方法对 `schema=` 的处理保持一致（默认 schema 正常反射，其他 schema 返回空的表/视图列表）。不支持通过 owner 限定名称进行跨 schema 反射。
 - **未提交的 DDL 会持有模式锁** —— CUBRID 的 DDL 是事务性的（`ROLLBACK` 可撤销；只有方言已关闭的客户端自动提交才会提前提交它），因此默认情况下整个 Alembic 升级是一个事务（`transactional_ddl = True`），在提交前会一直锁住涉及的表；耗时较长或针对大表的迁移请使用 `transaction_per_migration=True`
 - **仅支持 SQLAlchemy 2.0–2.1** —— 上限为 `<2.2`；已有 SA 2.2 兼容层，但参考性的预发布 canary 尚未证明能够安装或兼容已发布的 2.2 beta（参见 [#778](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/778)；[架构详情](ARCHITECTURE.md)）。
 - **Async 需要 pycubrid >= 1.8.0,<2.0** —— `cubrid+aiopycubrid://` 驱动需要本项目当前支持的 async 能力 pycubrid 包线
