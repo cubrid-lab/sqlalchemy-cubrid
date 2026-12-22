@@ -180,9 +180,9 @@ not verified. Driver versions below are Python driver versions, not CUBRID serve
 | Interval type | ❌ | Not supported by CUBRID |
 | RETURNING clause | ❌ | `INSERT/UPDATE/DELETE ... RETURNING` not supported |
 | BOOLEAN | ⚠️ | Mapped to SMALLINT (0/1) — no native boolean. `col.is_(True)` / `is_not(False)` etc. are emulated with null-safe `<=>` (`col <=> 1`, `(col <=> 1) = 0`) because CUBRID's `IS` accepts only `NULL`/`TRUE`/`FALSE` (#465); `IS [NOT] NULL`, `col == True` and `not_(col)` compile natively. The dialect groups a boolean expression used as a SELECT-list item, a CAST or function argument, or a window `ORDER BY`/`PARTITION BY`, so `select(and_(...))`, `select(exists()...)` and `over(order_by=exists())` work (#966, #968, #970); a boolean expression is still rejected as a `GROUP BY` item. See [Boolean SELECT-list items](FEATURE_SUPPORT.md#query-features) for the supported positions and that limitation, and [Boolean predicates](TYPES.md#boolean-predicates) for `IS`/`IS NOT` |
-| Sequences | ❌ | CUBRID uses AUTO_INCREMENT only |
+| SQLAlchemy `Sequence` | ❌ | Use `AUTO_INCREMENT` for generated keys; server `SERIAL` objects and `SEQUENCE` collections are distinct |
 | CHECK constraint reflection | ❌ | `get_check_constraints()` returns empty list |
-| Multi-schema | ❌ | CUBRID has single-schema model |
+| Cross-schema reflection | ❌ | The dialect recognizes only the connection’s default schema |
 | RELEASE SAVEPOINT | ❌ | No-op (CUBRID doesn't support it) |
 | Lateral joins | ❌ | CUBRID lacks LATERAL subquery support |
 | Full-text search | ❌ | No MATCH … AGAINST syntax |

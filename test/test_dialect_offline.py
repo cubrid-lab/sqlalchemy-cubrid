@@ -3238,7 +3238,7 @@ class TestDisconnectMessages:
 class TestSchemaGuard:
     """Schema-argument handling is consistent across reflection methods.
 
-    CUBRID exposes a single effective schema per connection.  Object-detail
+    The dialect recognizes one effective schema per connection.  Object-detail
     methods must raise :class:`NoSuchTableError` for a non-default schema;
     list/existence methods must return empty/false; ``schema=None`` and the
     default schema are always accepted.

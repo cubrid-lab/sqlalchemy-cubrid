@@ -185,8 +185,8 @@ if __name__ == "__main__":
 ## Bekannte Einschränkungen
 
 - **Kein `RETURNING`** — `INSERT/UPDATE/DELETE ... RETURNING` wird nicht unterstützt; stattdessen `cursor.lastrowid` oder `LAST_INSERT_ID()` verwenden
-- **Keine Sequenzen** — CUBRID verwendet ausschließlich `AUTO_INCREMENT`
-- **Kein Multi-Schema** — ein einzelnes Schema pro Datenbank
+- **SQLAlchemy-Sequenzen nicht unterstützt** — für generierte Schlüssel `AUTO_INCREMENT` verwenden; Server-`SERIAL` und die `SEQUENCE`-Sammlung sind verschieden
+- **Ein effektives Schema** — der Dialekt reflektiert nur das Standardschema der Verbindung, nicht eigentümerübergreifend
 - **Nicht committetes DDL hält Schemasperren** — DDL ist in CUBRID transaktional (`ROLLBACK` macht es rückgängig; vorzeitig committet es nur das Client-Autocommit, das der Dialekt abschaltet), daher ist ein Alembic-Upgrade standardmäßig eine einzige Transaktion (`transactional_ddl = True`) und hält die betroffenen Tabellen bis zum Commit gesperrt; für lange Migrationen oder große Tabellen `transaction_per_migration=True` verwenden
 - **Nur SQLAlchemy 2.0–2.1** — wegen interner API-Abhängigkeiten auf `<2.2` festgelegt ([Details](ARCHITECTURE.md))
 - **Async erfordert pycubrid >= 1.8.0,<2.0** — der Treiber `cubrid+aiopycubrid://` benötigt die von diesem Projekt aktuell unterstützte async-fähige pycubrid-Paketlinie
