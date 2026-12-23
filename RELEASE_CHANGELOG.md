@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.12.6](https://github.com/cubrid-lab/sqlalchemy-cubrid/compare/v1.12.5...v1.12.6) (2026-12-23)
+
+
+### Documentation
+
+* clarify ORM cookbook setup prerequisites ([#1501](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1501)) ([397447a](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/397447aa84ec659324e9b4038080230f230748e4))
+* distinguish CUBRID capabilities from dialect limits ([#1507](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1507)) ([802ce49](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/802ce4901ea7db1d3b9b9ae26aaad29cb1b9ca65))
+* link the organization PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1498)) ([0672737](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/06727377412b2bbc162f00f939f6432fce0a1594))
+
 ## [1.12.5](https://github.com/cubrid-lab/sqlalchemy-cubrid/compare/v1.12.4...v1.12.5) (2026-12-06)
 
 
