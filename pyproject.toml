@@ -77,10 +77,10 @@ test = [
     "defusedxml>=0.7.1",
 ]
 lint = [
-    "ruff==0.17.7",
+    "ruff==0.17.8",
 ]
 typecheck = [
-    "mypy==2.4.1",
+    "mypy==2.5.0",
 ]
 security = [
     "bandit[toml]==1.9.4",
