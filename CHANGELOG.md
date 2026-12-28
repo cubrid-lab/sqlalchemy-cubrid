@@ -14,15 +14,15 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
+
 ### Documentation
 
 - **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1450](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1450)) by @Kareenashinde15.
 - **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1495](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1495)) by @Riyanshverma.
 - **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)) by @Riyanshverma.
-
-### Fixed
-
-- **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
 
 ## [1.12.5] - 2026-12-06
 
