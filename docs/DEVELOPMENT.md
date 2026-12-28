@@ -309,7 +309,8 @@ connects through `cubrid+aiopycubrid://`. `CUBRID_TEST_URL` must be a
 `cubrid://`, `cubrid+cubrid://`, `cubrid+cubriddb://` or `cubrid+pycubrid://` URL
 with a database, so the destructive test fixtures can never run against another
 database. The first three select CUBRIDdb, which has no async driver: the async
-suites then use pycubrid on the same server, with the same query options. When
+suites then use pycubrid on the same server, with the same query options. If the async
+dialect refuses one of them, such as `port`, set `CUBRID_TEST_AURL`. When
 `CUBRID_TEST_AURL` overrides the async route, the gate probes that endpoint too,
 through `cubrid+aiopycubrid://`. The error names the URL with its password
 masked, for example:
