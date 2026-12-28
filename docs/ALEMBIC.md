@@ -686,8 +686,9 @@ Before running migrations in production:
 
 ### Advisory CI Safety Check
 
-Add the following script to list revisions with several DDL operations. This is advisory
-(warning-only) and does not block CI. Such revisions still roll back as a whole on failure,
+To list revisions with several DDL operations, save the following script in your own project as
+`tools/alembic_safety_check.py`. The `sqlalchemy-cubrid` package does not install it. It needs only
+the Python standard library. This is advisory (warning-only) and does not block CI. Such revisions still roll back as a whole on failure,
 but they hold schema locks longer. The script counts calls to Alembic DDL operations, including
 constraint creation (`create_unique_constraint`, `create_foreign_key`, `create_check_constraint`,
 `create_primary_key`), in each `upgrade()` and `downgrade()` separately; bare references such as
@@ -710,7 +711,7 @@ counts once, as written, and DDL issued from helpers defined outside
 ``upgrade()``/``downgrade()`` is not seen.
 
 Usage:
-    python scripts/alembic_safety_check.py alembic/versions/
+    python tools/alembic_safety_check.py alembic/versions/
 """
 from __future__ import annotations
 
@@ -775,11 +776,17 @@ if __name__ == "__main__":
     main()
 ```
 
+Run it from the project root with the directory that holds your revisions:
+
+```bash
+python tools/alembic_safety_check.py alembic/versions/
+```
+
 Example CI integration (`.github/workflows/ci.yml`):
 
 ```yaml
 - name: Alembic safety check (advisory)
-  run: python scripts/alembic_safety_check.py alembic/versions/ || true
+  run: python tools/alembic_safety_check.py alembic/versions/ || true
 ```
 
 ### Rollback Script Template

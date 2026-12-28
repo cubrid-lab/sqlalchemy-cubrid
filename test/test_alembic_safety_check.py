@@ -1,13 +1,45 @@
-"""Offline tests for the advisory Alembic safety checker (#447)."""
+"""Offline tests for the advisory Alembic safety check in docs/ALEMBIC.md (#447, #1429).
+
+The documented script is the only copy: users save it in their own project. The
+tests run the code block of the English page, and the Korean page repeats it
+byte for byte.
+"""
 
 from __future__ import annotations
 
+import sys
 import textwrap
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
-from scripts import alembic_safety_check
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from _markdown import _PARSER  # noqa: E402
+
+FILE_NAME = "alembic_safety_check.py"
+
+
+def _documented_blocks(page: str) -> list[str]:
+    """Return the fenced blocks of *page* that contain or run the script."""
+    tokens = _PARSER.parse((ROOT / page).read_text(encoding="utf-8"))
+    return [t.content for t in tokens if t.type == "fence" and FILE_NAME in t.content]
+
+
+def _load_documented_script() -> ModuleType:
+    source, _run, _ci_example = _documented_blocks("docs/ALEMBIC.md")
+    module = ModuleType("alembic_safety_check")
+    exec(compile(source, "docs/ALEMBIC.md", "exec"), module.__dict__)
+    return module
+
+
+alembic_safety_check = _load_documented_script()
+
+
+def test_korean_page_repeats_the_script_and_its_commands() -> None:
+    assert _documented_blocks("docs/ko/ALEMBIC.md") == _documented_blocks("docs/ALEMBIC.md")
 
 
 def _check(tmp_path: Path, source: str) -> list[str]:

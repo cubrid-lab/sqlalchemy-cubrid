@@ -4141,8 +4141,9 @@ Before running migrations in production:
 
 ### Advisory CI Safety Check
 
-Add the following script to list revisions with several DDL operations. This is advisory
-(warning-only) and does not block CI. Such revisions still roll back as a whole on failure,
+To list revisions with several DDL operations, save the following script in your own project as
+`tools/alembic_safety_check.py`. The `sqlalchemy-cubrid` package does not install it. It needs only
+the Python standard library. This is advisory (warning-only) and does not block CI. Such revisions still roll back as a whole on failure,
 but they hold schema locks longer. The script counts calls to Alembic DDL operations, including
 constraint creation (`create_unique_constraint`, `create_foreign_key`, `create_check_constraint`,
 `create_primary_key`), in each `upgrade()` and `downgrade()` separately; bare references such as
@@ -4165,7 +4166,7 @@ counts once, as written, and DDL issued from helpers defined outside
 ``upgrade()``/``downgrade()`` is not seen.
 
 Usage:
-    python scripts/alembic_safety_check.py alembic/versions/
+    python tools/alembic_safety_check.py alembic/versions/
 """
 from __future__ import annotations
 
@@ -4230,11 +4231,17 @@ if __name__ == "__main__":
     main()
 ```
 
+Run it from the project root with the directory that holds your revisions:
+
+```bash
+python tools/alembic_safety_check.py alembic/versions/
+```
+
 Example CI integration (`.github/workflows/ci.yml`):
 
 ```yaml
 - name: Alembic safety check (advisory)
-  run: python scripts/alembic_safety_check.py alembic/versions/ || true
+  run: python tools/alembic_safety_check.py alembic/versions/ || true
 ```
 
 ### Rollback Script Template
@@ -8363,9 +8370,10 @@ tooling lane and static checks), not the runtime or live lanes. Main pushes, wee
 and dispatches still treat them as code. `release-tests` runs the listed modules and
 fails when a listed path no longer exists, so deleting or renaming one requires a
 `ci.yml` edit, which selects full validation (#1154).
-The static lint job continues on all events, including generated documentation checks
-and the README async example test (`test/test_readme_async_examples.py`), so a
-README-only change still runs it.
+The static lint job continues on all events, including generated documentation checks,
+the README async example test (`test/test_readme_async_examples.py`) and the test of the
+script in `docs/ALEMBIC.md` (`test/test_alembic_safety_check.py`), so a change to these
+pages alone still runs them.
 
 The aggregate required-check name stays stable and includes change detection.
 Selected jobs must succeed: skipped, failed or cancelled selected checks fail the

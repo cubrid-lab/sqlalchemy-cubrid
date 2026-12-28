@@ -282,6 +282,10 @@ jobs:
       # back module-level await or let a translation drift from README.md.
       - name: README async examples are complete scripts
         run: python -m pytest -q -p no:cacheprovider test/test_readme_async_examples.py
+      # #1429: docs/ALEMBIC.md holds the only copy of this script, so a
+      # documentation-only edit must run its tests too.
+      - name: Alembic safety check in docs/ALEMBIC.md works
+        run: python -m pytest -q -p no:cacheprovider test/test_alembic_safety_check.py
       - name: Current support claims match package metadata and driver policy
         if: ${{ needs.detect-changes.outputs.docs == 'true' || needs.detect-changes.outputs.tooling == 'true' }}
         run: python scripts/check_support_claims.py

@@ -37,9 +37,10 @@ tooling lane and static checks), not the runtime or live lanes. Main pushes, wee
 and dispatches still treat them as code. `release-tests` runs the listed modules and
 fails when a listed path no longer exists, so deleting or renaming one requires a
 `ci.yml` edit, which selects full validation (#1154).
-The static lint job continues on all events, including generated documentation checks
-and the README async example test (`test/test_readme_async_examples.py`), so a
-README-only change still runs it.
+The static lint job continues on all events, including generated documentation checks,
+the README async example test (`test/test_readme_async_examples.py`) and the test of the
+script in `docs/ALEMBIC.md` (`test/test_alembic_safety_check.py`), so a change to these
+pages alone still runs them.
 
 The aggregate required-check name stays stable and includes change detection.
 Selected jobs must succeed: skipped, failed or cancelled selected checks fail the
