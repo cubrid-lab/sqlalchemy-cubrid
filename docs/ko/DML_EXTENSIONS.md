@@ -183,6 +183,44 @@ Rows after REPLACE INTO:
 
 CUBRID는 단일 연산으로 조건부 INSERT/UPDATE를 수행하는 완전한 SQL `MERGE` 문을 지원합니다.
 
+### 실행 가능한 예제
+
+MERGE의 두 가지 동작인 일치하는 행의 갱신과 일치하지 않는 행의 삽입을 모두 보여 주는 전체 예제는
+[`samples/merge.py`](../../samples/merge.py)에서 확인할 수 있습니다.
+
+**필수 조건:** 삭제해도 되는 테스트용 CUBRID 데이터베이스를 사용하고 권장 드라이버를 설치합니다.
+
+```bash
+pip install "sqlalchemy-cubrid[pycubrid]"
+```
+
+기본 URL은 로컬 테스트 데이터베이스를 대상으로 합니다.
+
+`cubrid+pycubrid://dba:@127.0.0.1:33000/testdb`
+
+다른 테스트용 데이터베이스를 사용하려면 PowerShell에서 `CUBRID_SAMPLE_URL`을 설정합니다.
+실제 데이터베이스 인증 정보는 커밋된 파일에 포함하지 마세요.
+
+```powershell
+$env:CUBRID_SAMPLE_URL = "cubrid+pycubrid://USER:PASSWORD@HOST:33000/DATABASE"
+python samples\merge.py
+```
+
+**예상 출력:**
+
+```text
+MERGE updates the matched row and inserts the unmatched row.
+Target rows after MERGE:
+(1, 'Updated name')
+(2, 'New row')
+```
+
+이 스크립트는 UUID가 포함된 고유한 이름의 테이블 두 개를 생성하고 정리 과정에서 해당 실행이 생성한 테이블만 삭제합니다.
+
+대상 테이블에는 처음에 한 행이 있습니다. 소스 테이블에는 대상 테이블과 일치하는 키 하나와 일치하지 않는 새 키 하나가 있습니다. 따라서 MERGE는 첫 번째 행을 갱신하고 두 번째 행을 삽입합니다.
+
+모듈을 가져오기만 해서는 데이터베이스에 연결하지 않습니다.
+
 <a id="basic-usage-3"></a>
 
 ### 기본 사용

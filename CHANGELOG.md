@@ -16,6 +16,7 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ### Documentation
 
+- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1450](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1450)) by @Kareenashinde15.
 - **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1495](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1495)) by @Riyanshverma.
 - **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)) by @Riyanshverma.
 
