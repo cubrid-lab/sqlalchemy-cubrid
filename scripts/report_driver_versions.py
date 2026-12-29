@@ -86,6 +86,30 @@ def collect() -> list[tuple[str, str]]:
     return rows
 
 
+def _md_code_cell(value: str) -> str:
+    """Format a value as a Markdown inline code span safe inside a table cell."""
+    normalized = value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    escaped = normalized.replace("|", "\\|")
+    longest = 0
+    current = 0
+    for ch in escaped:
+        if ch == "`":
+            current += 1
+            if current > longest:
+                longest = current
+        else:
+            current = 0
+    fence = "`" * (longest + 1)
+    if escaped.startswith("`") or escaped.endswith("`") or (escaped.startswith(" ") and escaped.endswith(" ")):
+        return f"{fence} {escaped} {fence}"
+    return f"{fence}{escaped}{fence}"
+
+
+def _md_cell(value: str) -> str:
+    """Escape a plain Markdown table cell value."""
+    return value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
 def main() -> int:
     rows = collect()
     for name, value in rows:
@@ -95,7 +119,7 @@ def main() -> int:
         title = os.environ.get("VERSION_REPORT_TITLE", "Tested versions")
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(f"### {title}\n\n| Component | Version |\n|---|---|\n")
-            fh.writelines(f"| {name} | `{value}` |\n" for name, value in rows)
+            fh.writelines(f"| {_md_cell(name)} | {_md_code_cell(value)} |\n" for name, value in rows)
             fh.write("\n")
     return 0
 
