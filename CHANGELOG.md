@@ -16,22 +16,19 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [1.12.6] - 2026-12-29
 
+The ORM and Alembic guides clarify setup and migration checks. Contributors can run async integration tests with additional CUBRIDdb URL forms. Runtime dialect behavior is unchanged.
+
 ### Fixed
 
 - **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
 
 ### Documentation
 
-- **Alembic safety check** — the guide says to save the advisory script in your own project; the package never installed the `scripts/` path it named before ([#1429](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1429)) by @yeongseon.
-- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1450](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1450)) by @Kareenashinde15.
-- **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1495](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1495)) by @Riyanshverma.
-- **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)) by @Riyanshverma.
-
-* **alembic:** keep the safety check script only in the guide ([#1516](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1516)) ([07432c9](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/07432c9c5584249d599fd3e182cd42d1728904b0)) by @yeongseon
-* clarify ORM cookbook setup prerequisites ([#1501](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1501)) ([397447a](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/397447aa84ec659324e9b4038080230f230748e4)) by @Riyanshverma
-* distinguish CUBRID capabilities from dialect limits ([#1507](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1507)) ([802ce49](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/802ce4901ea7db1d3b9b9ae26aaad29cb1b9ca65)) by @Riyanshverma
-* link the organization PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1498)) ([0672737](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/06727377412b2bbc162f00f939f6432fce0a1594)) by @yeongseon
-* **samples:** add MERGE example ([#1502](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1502)) ([03d5ee2](https://github.com/cubrid-lab/sqlalchemy-cubrid/commit/03d5ee2a0209093a4a62458bf3418bceb312cbad)) by @Kareenashinde15
+- **Alembic safety check** — the guide says to save the advisory script in your own project; the package never installed the `scripts/` path it named before ([#1516](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1516)) by @yeongseon.
+- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1502](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1502)) by @Kareenashinde15.
+- **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1507](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1507)) by @Riyanshverma.
+- **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1501](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1501)) by @Riyanshverma.
+- **Contributor guidance** — the contribution guide links to the organization’s PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1498)) by @yeongseon.
 
 ## [1.12.5] - 2026-12-06
 
