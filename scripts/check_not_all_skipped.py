@@ -35,8 +35,15 @@ import sys
 from pathlib import Path
 
 #: pytest's final summary line, e.g. "===== 9 passed, 1 skipped in 1.23s ====="
-#: or "===== no tests ran in 0.01s =====". Matched per line, last match wins.
+#: or a quiet summary "5 passed in 0.10s" or "no tests ran in 0.01s".
+#: Matched per line, last match wins.
 _SUMMARY_LINE = re.compile(r"^=+\s*(?P<body>.+?)\s*=+\s*$")
+_QUIET_OUTCOME = (
+    r"\d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?|rerun)"
+)
+_QUIET_SUMMARY_LINE = re.compile(
+    rf"^(?P<body>(?:no tests ran|{_QUIET_OUTCOME}(?:,\s*{_QUIET_OUTCOME})*) in \d+(?:\.\d+)?s(?: \([^)]+\))?)$"
+)
 _NO_TESTS_RAN = re.compile(r"\bno tests ran\b")
 #: "error" also matches the "error" prefix of "errors", so that alternative
 #: would never be reached; the dict key is "error" either way.
@@ -52,7 +59,8 @@ def _last_summary_body(log_text: str) -> str | None:
     """The body of the last pytest summary line in *log_text*, or None."""
     body = None
     for line in log_text.splitlines():
-        match = _SUMMARY_LINE.match(line.strip())
+        stripped = line.strip()
+        match = _SUMMARY_LINE.match(stripped) or _QUIET_SUMMARY_LINE.match(stripped)
         if match:
             body = match["body"]
     return body

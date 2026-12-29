@@ -75,6 +75,26 @@ class TestEvaluate:
         ok, _ = mod.evaluate("===== 2 errors in 1.00s =====")
         assert ok
 
+    def test_quiet_passed_summary_is_ok(self) -> None:
+        ok, message = mod.evaluate(".....\n5 passed in 0.10s\n")
+        assert ok
+        assert "5 test(s) actually ran" in message
+
+    def test_quiet_all_skipped_and_deselected_are_not_ok(self) -> None:
+        ok, message = mod.evaluate("sss\n3 skipped, 2 deselected in 0.05s\n")
+        assert not ok
+        assert "skipped or deselected" in message
+
+    def test_quiet_no_tests_ran_is_not_ok(self) -> None:
+        ok, message = mod.evaluate("no tests ran in 0.01s\n")
+        assert not ok
+        assert "zero tests" in message
+
+    def test_quiet_malformed_line_is_not_ok(self) -> None:
+        ok, message = mod.evaluate("5 things happened in 0.10s\n")
+        assert not ok
+        assert "could not find" in message
+
 
 class TestMain:
     def _write(self, tmp_path: Path, name: str, body: str) -> str:
