@@ -86,16 +86,37 @@ def collect() -> list[tuple[str, str]]:
     return rows
 
 
+def _normalize_cell(value: str) -> str:
+    """Collapse CR/LF into spaces and escape pipes so Markdown table rows stay intact."""
+    cleaned = str(value).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    return cleaned.replace("|", "\\|")
+
+
+def _md_code_cell(value: str) -> str:
+    """Format a value as a CommonMark inline code span safe for Markdown table cells."""
+    import re
+
+    escaped = _normalize_cell(value)
+    runs = [len(m.group(0)) for m in re.finditer(r"`+", escaped)]
+    fence = "`" * (max(runs, default=0) + 1)
+    if escaped.startswith("`") or escaped.endswith("`"):
+        return f"{fence} {escaped} {fence}"
+    return f"{fence}{escaped}{fence}"
+
+
 def main() -> int:
     rows = collect()
     for name, value in rows:
         print(f"{name}: {value}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        title = os.environ.get("VERSION_REPORT_TITLE", "Tested versions")
+        title = _normalize_cell(os.environ.get("VERSION_REPORT_TITLE", "Tested versions"))
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(f"### {title}\n\n| Component | Version |\n|---|---|\n")
-            fh.writelines(f"| {name} | `{value}` |\n" for name, value in rows)
+            fh.writelines(
+                f"| {_normalize_cell(name)} | {_md_code_cell(value)} |\n"
+                for name, value in rows
+            )
             fh.write("\n")
     return 0
 
