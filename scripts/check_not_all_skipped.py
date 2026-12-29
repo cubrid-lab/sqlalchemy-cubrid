@@ -37,6 +37,16 @@ from pathlib import Path
 #: pytest's final summary line, e.g. "===== 9 passed, 1 skipped in 1.23s ====="
 #: or "===== no tests ran in 0.01s =====". Matched per line, last match wins.
 _SUMMARY_LINE = re.compile(r"^=+\s*(?P<body>.+?)\s*=+\s*$")
+#: Quiet mode (``pytest -q``) drops the ``=`` frame: "5 passed in 0.10s",
+#: "3 skipped, 2 deselected in 0.10s", "no tests ran in 0.01s". Anchoring the
+#: whole line to outcome counts plus a duration keeps ordinary log lines that
+#: merely mention a count from being mistaken for the final summary.
+_QUIET_SUMMARY_LINE = re.compile(
+    r"^(?P<body>(?:no tests ran|"
+    r"\d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?)"
+    r"(?:, \d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?))*)"
+    r" in [\d.]+s)$"
+)
 _NO_TESTS_RAN = re.compile(r"\bno tests ran\b")
 #: "error" also matches the "error" prefix of "errors", so that alternative
 #: would never be reached; the dict key is "error" either way.
@@ -52,7 +62,8 @@ def _last_summary_body(log_text: str) -> str | None:
     """The body of the last pytest summary line in *log_text*, or None."""
     body = None
     for line in log_text.splitlines():
-        match = _SUMMARY_LINE.match(line.strip())
+        stripped = line.strip()
+        match = _SUMMARY_LINE.match(stripped) or _QUIET_SUMMARY_LINE.match(stripped)
         if match:
             body = match["body"]
     return body
