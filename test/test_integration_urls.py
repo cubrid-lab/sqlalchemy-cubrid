@@ -9,10 +9,13 @@ import pytest
 from sqlalchemy.engine import make_url
 
 from scripts import check_integration_connection as preflight
-from scripts.integration_urls import async_url, pure_sync_url
+from scripts.integration_urls import SYNC_DRIVERNAMES, async_url, pure_sync_url
 
 
-@pytest.mark.parametrize("scheme", ["cubrid", "cubrid+pycubrid"])
+# "cubrid", "cubrid+cubrid" and "cubrid+cubriddb" name one CUBRIDdb dialect (#1479).
+@pytest.mark.parametrize(
+    "scheme", ["cubrid", "cubrid+cubrid", "cubrid+cubriddb", "cubrid+pycubrid"]
+)
 def test_async_url_retains_encoded_auth_ipv6_port_and_query(scheme: str) -> None:
     original = make_url(
         scheme + "://user%40name:p%40ss%2F%3F%23@[::1]:33091/testdb?tag=one&tag=two&read_timeout=7"
@@ -24,6 +27,13 @@ def test_async_url_retains_encoded_auth_ipv6_port_and_query(scheme: str) -> None
     assert converted.host == "::1"
     assert converted.port == 33091
     assert converted.query["tag"] == ("one", "two")
+
+
+def test_async_url_accepts_every_scheme_the_gate_accepts() -> None:
+    # #1479: configured_url() let cubrid+cubrid and cubrid+cubriddb through, then
+    # the async suites failed on the same URL.
+    for scheme in SYNC_DRIVERNAMES:
+        assert async_url(f"{scheme}://dba@h/testdb").drivername == "cubrid+aiopycubrid"
 
 
 def test_explicit_async_override_is_preserved() -> None:
@@ -44,7 +54,7 @@ def test_async_url_rejects_missing_database_in_explicit_override() -> None:
 
 @pytest.mark.parametrize(
     "scheme",
-    ["cubrid", "cubrid+pycubrid", "cubrid+aiopycubrid"],
+    ["cubrid", "cubrid+cubrid", "cubrid+cubriddb", "cubrid+pycubrid", "cubrid+aiopycubrid"],
 )
 def test_async_url_rejects_missing_database_when_derived(scheme: str) -> None:
     value = f"{scheme}://dba@localhost:33000"

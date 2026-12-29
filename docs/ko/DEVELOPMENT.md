@@ -298,8 +298,11 @@ import 시점에 서버를 확인하지 않습니다.
 `cubrid+pycubrid://`에는 pycubrid가, `cubrid://`에는 CUBRIDdb C 확장이 필요하며,
 `cubrid+aiopycubrid://`로 연결하는 `test/test_aio_integration.py`도 마찬가지입니다.
 파괴적인 테스트 픽스처가 다른 데이터베이스에서 실행되지 않도록 `CUBRID_TEST_URL`은
-데이터베이스를 지정한 `cubrid://`, `cubrid+cubriddb://` 또는 `cubrid+pycubrid://`
-URL이어야 합니다. `CUBRID_TEST_AURL`로 비동기 경로를 재정의하면 게이트는 그
+데이터베이스를 지정한 `cubrid://`, `cubrid+cubrid://`, `cubrid+cubriddb://` 또는
+`cubrid+pycubrid://` URL이어야 합니다. 앞의 세 이름은 비동기 드라이버가 없는 CUBRIDdb를
+선택하므로, 이때 비동기 스위트는 같은 서버에 같은 쿼리 옵션으로 pycubrid를 사용합니다.
+비동기 dialect가 `port`처럼 거부하는 옵션이 있으면 `CUBRID_TEST_AURL`을 설정하세요.
+`CUBRID_TEST_AURL`로 비동기 경로를 재정의하면 게이트는 그
 엔드포인트도 `cubrid+aiopycubrid://`로 확인합니다. 오류 메시지는 비밀번호를 가린
 URL을 보여 줍니다. 예:
 

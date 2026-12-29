@@ -74,7 +74,9 @@ def test_configured_url_accepts_only_sync_cubrid_urls_with_a_database(value: str
         integration_urls.configured_url({"CUBRID_TEST_URL": value})
 
 
-@pytest.mark.parametrize("scheme", ["cubrid", "cubrid+cubriddb", "cubrid+pycubrid"])
+@pytest.mark.parametrize(
+    "scheme", ["cubrid", "cubrid+cubrid", "cubrid+cubriddb", "cubrid+pycubrid"]
+)
 def test_configured_url_accepts_the_sync_cubrid_schemes(scheme: str) -> None:
     url = integration_urls.configured_url({"CUBRID_TEST_URL": f"{scheme}://dba@h:1/testdb"})
     assert url.drivername == scheme
