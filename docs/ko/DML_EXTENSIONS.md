@@ -197,6 +197,11 @@ pip install "sqlalchemy-cubrid[pycubrid]"
 기본 URL은 로컬 테스트 데이터베이스를 대상으로 합니다.
 
 `cubrid+pycubrid://dba:@127.0.0.1:33000/testdb`
+기본 데이터베이스를 사용하여 저장소 루트에서 예제를 실행하려면 다음 명령을 사용합니다.
+
+```bash
+python samples/merge.py
+```
 
 다른 테스트용 데이터베이스를 사용하려면 PowerShell에서 `CUBRID_SAMPLE_URL`을 설정합니다.
 실제 데이터베이스 인증 정보는 커밋된 파일에 포함하지 마세요.

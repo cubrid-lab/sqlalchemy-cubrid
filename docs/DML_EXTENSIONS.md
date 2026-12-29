@@ -197,6 +197,11 @@ pip install "sqlalchemy-cubrid[pycubrid]"
 ```
 The default URL targets the local test database:
 `cubrid+pycubrid://dba:@127.0.0.1:33000/testdb`.
+Run the example against the default database from the repository root:
+
+```bash
+python samples/merge.py
+```
 
 To use another disposable database, set `CUBRID_SAMPLE_URL` in PowerShell:
 
