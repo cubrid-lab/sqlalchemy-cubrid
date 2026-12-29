@@ -96,6 +96,17 @@ class TestEvaluate:
         assert not ok
         assert "could not find" in message
 
+    def test_quiet_long_run_summary_with_bracketed_time_is_ok(self) -> None:
+        ok, message = mod.evaluate("5 passed in 75.12s (0:01:15)")
+        assert ok
+        assert "5 test(s) actually ran" in message
+
+    @pytest.mark.parametrize("raw", ["5 passed in ...s", "5 passed in 1.2.3s"])
+    def test_quiet_malformed_duration_is_not_ok(self, raw: str) -> None:
+        ok, message = mod.evaluate(raw)
+        assert not ok
+        assert "could not find" in message
+
     def test_errors_outcome_counts_as_real_execution(self) -> None:
         ok, _ = mod.evaluate("===== 2 errors in 1.00s =====")
         assert ok
