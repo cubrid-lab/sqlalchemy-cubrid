@@ -17,6 +17,7 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 ### Fixed
 
 - **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
+- **Contributor scripts** — escape pipes, backtick fences, and line breaks in `scripts/report_driver_versions.py` Markdown summary tables ([#1523](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1523)) by @achrafmarmoul-oss.
 
 ### Documentation
 
