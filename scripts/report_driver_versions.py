@@ -86,10 +86,14 @@ def collect() -> list[tuple[str, str]]:
     return rows
 
 
+def _collapse_line_breaks(value: str) -> str:
+    """Collapse CR/LF into spaces so Markdown headings and table rows stay on one line."""
+    return str(value).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
 def _normalize_cell(value: str) -> str:
     """Collapse CR/LF into spaces and escape pipes so Markdown table rows stay intact."""
-    cleaned = str(value).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
-    return cleaned.replace("|", "\\|")
+    return _collapse_line_breaks(value).replace("|", "\\|")
 
 
 def _md_code_cell(value: str) -> str:
@@ -110,7 +114,7 @@ def main() -> int:
         print(f"{name}: {value}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        title = _normalize_cell(os.environ.get("VERSION_REPORT_TITLE", "Tested versions"))
+        title = _collapse_line_breaks(os.environ.get("VERSION_REPORT_TITLE", "Tested versions"))
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(f"### {title}\n\n| Component | Version |\n|---|---|\n")
             fh.writelines(
