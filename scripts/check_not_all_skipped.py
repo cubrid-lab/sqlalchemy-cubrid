@@ -45,7 +45,7 @@ _QUIET_SUMMARY_LINE = re.compile(
     r"^(?P<body>(?:no tests ran|"
     r"\d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?)"
     r"(?:, \d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?))*)"
-    r" in [\d.]+s)$"
+    r" in \d+(?:\.\d+)?s(?: \([^)]+\))?)$"
 )
 _NO_TESTS_RAN = re.compile(r"\bno tests ran\b")
 #: "error" also matches the "error" prefix of "errors", so that alternative
