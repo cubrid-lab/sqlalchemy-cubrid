@@ -55,7 +55,7 @@ class ReportDriverVersionsMarkdownTests(unittest.TestCase):
             self.assertIn("CUBRIDdb source ref: tag|with`backtick\r\nand-newline\n", console)
 
             md = summary_path.read_text(encoding="utf-8")
-            self.assertIn("### Report \\| v1 Summary\n", md)
+            self.assertIn("### Report | v1 Summary\n", md)
             self.assertIn("| Python | `3.12.1 (CPython)` |\n", md)
             self.assertIn(
                 "| CUBRIDdb source ref | ``tag\\|with`backtick and-newline`` |\n",
