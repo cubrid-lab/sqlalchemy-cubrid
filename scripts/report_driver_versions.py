@@ -114,8 +114,7 @@ def main() -> int:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write(f"### {title}\n\n| Component | Version |\n|---|---|\n")
             fh.writelines(
-                f"| {_normalize_cell(name)} | {_md_code_cell(value)} |\n"
-                for name, value in rows
+                f"| {_normalize_cell(name)} | {_md_code_cell(value)} |\n" for name, value in rows
             )
             fh.write("\n")
     return 0
