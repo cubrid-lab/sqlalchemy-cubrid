@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.engine import make_url
 
 from scripts import check_integration_connection as preflight
-from scripts.integration_urls import SYNC_DRIVERNAMES, async_url, pure_sync_url
+from scripts.integration_urls import SYNC_DRIVERNAMES, async_url, configured_async_url, pure_sync_url
 
 
 # "cubrid", "cubrid+cubrid" and "cubrid+cubriddb" name one CUBRIDdb dialect (#1479).
@@ -159,3 +159,26 @@ async def test_async_probe_disposes_engine_on_failure(monkeypatch) -> None:
     with pytest.raises(RuntimeError, match="probe"):
         await preflight.async_probe(make_url("cubrid+aiopycubrid://dba@localhost/testdb"))
     engine.dispose.assert_awaited_once()
+
+
+def test_configured_async_url_absent_empty_and_explicit_override(monkeypatch) -> None:
+    sync_url = make_url("cubrid+pycubrid://dba@localhost:33000/testdb")
+    monkeypatch.setattr(
+        "scripts.integration_urls.create_engine",
+        lambda *a, **kw: pytest.fail("create_engine must not be called"),
+    )
+
+    # Absent override derives the async URL and reports False.
+    url, is_override = configured_async_url(sync_url, {})
+    assert url == sync_url.set(drivername="cubrid+aiopycubrid")
+    assert is_override is False
+
+    # Explicitly empty override is rejected rather than falling back.
+    with pytest.raises(ValueError):
+        configured_async_url(sync_url, {"CUBRID_TEST_AURL": ""})
+
+    # Explicit valid override is returned and reports True.
+    override = "cubrid+aiopycubrid://other@async-host:33092/testdb"
+    url, is_override = configured_async_url(sync_url, {"CUBRID_TEST_AURL": override})
+    assert url == make_url(override)
+    assert is_override is True
