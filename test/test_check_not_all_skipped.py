@@ -71,6 +71,42 @@ class TestEvaluate:
         assert ok
         assert "3 test(s) actually ran" in message
 
+    def test_quiet_passed_summary_is_ok(self) -> None:
+        ok, message = mod.evaluate(".....\n5 passed in 0.10s\n")
+        assert ok
+        assert "5 test(s) actually ran" in message
+
+    def test_quiet_passed_and_skipped_summary_is_ok(self) -> None:
+        ok, message = mod.evaluate("5 passed, 2 skipped, 1 warning in 0.10s")
+        assert ok
+        assert "5 test(s) actually ran" in message
+
+    def test_quiet_all_skipped_or_deselected_is_not_ok(self) -> None:
+        ok, message = mod.evaluate("3 skipped, 2 deselected in 0.10s")
+        assert not ok
+        assert "skipped or deselected" in message
+
+    def test_quiet_no_tests_ran_is_not_ok(self) -> None:
+        ok, message = mod.evaluate("no tests ran in 0.01s")
+        assert not ok
+        assert "zero tests" in message
+
+    def test_quiet_malformed_summary_is_not_ok(self) -> None:
+        ok, message = mod.evaluate("5 passed eventually\nall done in 0.10s\n")
+        assert not ok
+        assert "could not find" in message
+
+    def test_quiet_long_run_summary_with_bracketed_time_is_ok(self) -> None:
+        ok, message = mod.evaluate("5 passed in 75.12s (0:01:15)")
+        assert ok
+        assert "5 test(s) actually ran" in message
+
+    @pytest.mark.parametrize("raw", ["5 passed in ...s", "5 passed in 1.2.3s"])
+    def test_quiet_malformed_duration_is_not_ok(self, raw: str) -> None:
+        ok, message = mod.evaluate(raw)
+        assert not ok
+        assert "could not find" in message
+
     def test_errors_outcome_counts_as_real_execution(self) -> None:
         ok, _ = mod.evaluate("===== 2 errors in 1.00s =====")
         assert ok
