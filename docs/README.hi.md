@@ -47,11 +47,19 @@ CUBRID एक उच्च-प्रदर्शन ओपन-सोर्स �
 - **statement caching** और **PEP 561 typing** के साथ पूर्ण SQLAlchemy 2.0–2.1 dialect
 - **विस्तृत ऑफ़लाइन टेस्ट सुइट** — इन्हें चलाने के लिए डेटाबेस की आवश्यकता नहीं; CI `offline-tests` जॉब में न्यूनतम 95% लाइन कवरेज सुनिश्चित करता है (`--cov-fail-under=95`)
 - **Concurrency stress tests** — `QueuePool` sync threaded + `asyncio.gather` workloads को live CUBRID पर validate किया गया है
-- **SQLAlchemy 2.1-ready compat shim** — private API access को `_compat.py` में wrap किया गया है (पूर्ण SA 2.1 validation तक अभी भी `<2.2` पर pinned)
+- **SQLAlchemy 2.1 compat shim** — private API access को `_compat.py` में wrap किया गया है (SQLAlchemy `>=2.0.53,<2.2` का समर्थन)
 - **Python 3.11 -- 3.15** पर **4 CUBRID versions** (10.2, 11.0, 11.2, 11.4) के खिलाफ टेस्ट किया गया
 - CUBRID-विशिष्ट DML constructs: `ON DUPLICATE KEY UPDATE`, `MERGE`, `REPLACE INTO`
 - Alembic migration support box से बाहर उपलब्ध
 - **तीन driver options** — C-extension (`cubrid://`), pure Python (`cubrid+pycubrid://`), या async pure Python (`cubrid+aiopycubrid://`)
+
+## समर्थन स्थिति (Support Status)
+
+- **स्थिति**: Production/Stable [![PyPI version](https://img.shields.io/pypi/v/sqlalchemy-cubrid)](https://pypi.org/project/sqlalchemy-cubrid)
+- समर्थित मैट्रिक्स: SQLAlchemy `>=2.0.53,<2.2`, CUBRID `10.2`, `11.0`, `11.2`, `11.4`, Python `3.11`–`3.15`
+- सामान्य PR एक Ubuntu/Python 3.12 लेन पर 95% कवरेज फ़्लोर के साथ पूरा ऑफ़लाइन सुइट चलाते हैं; अधिक जोखिम वाले बदलाव Python 3.14/CUBRID 11.4 लाइव इंटीग्रेशन जोड़ते हैं। Main/साप्ताहिक रन Python 3.11/CUBRID 10.2 जोड़ते हैं और सबसे पुराने व सबसे नए समर्थित Python (3.11, 3.15) पर ऑफ़लाइन सुइट चलाते हैं। पूर्ण समर्थित इंटीग्रेशन मैट्रिक्स मैनुअल और रिलीज़-गेटेड है। देखें: [CI execution policy](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/docs/CI_POLICY.md) (अंग्रेज़ी में)।
+- एक सलाहकारी (advisory) SQLAlchemy pre-release canary अपना रिज़ॉल्व किया गया संस्करण लॉग करता है; अकेले पास होना 2.2 beta संगतता सिद्ध नहीं करता (#778 देखें)।
+- व्यवहार की सीमाओं और असमर्थित सुविधाओं के लिए अंग्रेज़ी README का [Known Limitations](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/README.md#known-limitations) अनुभाग देखें।
 
 ## आर्किटेक्चर
 
@@ -167,6 +175,68 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+```
+
+#### PK प्राप्ति के साथ Async insert
+
+CUBRID में `RETURNING` क्लॉज़ नहीं है। ORM inserts के लिए ट्रांज़ैक्शन ब्लॉक के भीतर `await session.flush()` कॉल करें: यह INSERT भेजता है और commit से पहले ही ऑब्जेक्ट पर auto-increment PK सेट कर देता है।
+
+इसे `async_insert_id.py` के रूप में सेव करें और `python async_insert_id.py` चलाएँ। यह अपनी अलग टेबल `sqlalchemy_async_example_notes` बनाता है, एक पंक्ति जोड़ता है, नए सेशन से उसे वापस पढ़ता है, और अंत में टेबल को फिर से ड्रॉप कर देता है (त्रुटि या Ctrl+C की स्थिति में भी)। यदि इसी नाम की टेबल पहले से मौजूद है, तो यह पहले स्टेटमेंट पर रुक जाता है और उस टेबल को छुए बिना छोड़ देता है।
+
+```python
+import asyncio
+
+from sqlalchemy import String, select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Note(Base):
+    # A table that belongs to this example; the comment marks it as such.
+    __tablename__ = "sqlalchemy_async_example_notes"
+    __table_args__ = {"comment": "created by the sqlalchemy-cubrid async README example"}
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    note: Mapped[str] = mapped_column(String(100))
+
+
+async def main() -> None:
+    engine = create_async_engine("cubrid+aiopycubrid://dba:password@localhost:33000/demodb")
+    try:
+        async with engine.begin() as conn:
+            # checkfirst=False: stop with an error instead of reusing an existing table.
+            await conn.run_sync(Base.metadata.create_all, checkfirst=False)
+        try:
+            async with AsyncSession(engine) as session:
+                async with session.begin():  # commits when the block ends
+                    note = Note(note="saved from asyncio")
+                    session.add(note)
+                    await session.flush()  # sends the INSERT and sets note.id, before the commit
+                    print(f"Inserted id={note.id}")
+                    note_id = note.id
+            async with AsyncSession(engine) as session:  # a new session sees the committed row
+                saved = await session.scalar(select(Note.note).where(Note.id == note_id))
+                print(f"Read back: {saved}")
+        finally:
+            # Drop only the table this run created.
+            async with engine.begin() as conn:
+                await conn.run_sync(Note.__table__.drop)
+    finally:
+        await engine.dispose()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+यह जनरेट की गई id और नए सेशन द्वारा पढ़ी गई पंक्ति प्रिंट करता है:
+
+```text
+Inserted id=1
+Read back: saved from asyncio
 ```
 
 ## विशेषताएँ
