@@ -18,6 +18,7 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 - **Contributor scripts** — the skip audit (`scripts/check_not_all_skipped.py`) now recognises quiet (`pytest -q`) summary lines, including long runs with a bracketed time such as `5 passed in 75.12s (0:01:15)`, and still rejects malformed durations ([#1519](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1519), [#1520](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1520)) by @sarthakshetty94.
 - **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
+- **Contributor scripts** — escape pipes, backtick fences, and line breaks in `scripts/report_driver_versions.py` Markdown summary tables ([#1523](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1523)) by @achrafmarmoul-oss.
 
 ### Documentation
 
