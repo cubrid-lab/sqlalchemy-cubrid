@@ -448,7 +448,7 @@ An unassigned `good first issue` is open to **human-led contributors**, includin
 
 Before beginning, check the issue's Assignees, comments and open PRs. A brief comment expressing interest helps avoid duplicate work but is optional; it is not a permission gate or an exclusive claim. If someone already owns the issue or is preparing a PR, coordinate first. Maintainers handle issue assignments and labels, including requests from contributors who cannot self-assign.
 
-**Maintainer-operated autonomous agents** are distinct from human-directed AI assistance. Before an autonomous agent implements a newcomer-reserved `good first issue`, a maintainer must authorize **that specific issue** and assign its implementer. Broad backlog/release instructions are insufficient.
+`good first issue` and any newcomer-reserved task are exclusively for human-led contributors, including people who direct AI assistance. Autonomous agents (external or maintainer-operated) must never claim, comment on, edit, assign, relabel, close, implement, submit PRs for, or otherwise take over or bypass existing newcomer-reserved issues. There are no exceptions, even with specific maintainer authorization. Human maintainers manage any newcomer issue lifecycle; agents may discover and report new opportunities without taking ownership or touching existing newcomer-reserved issues.
 
 Existing tests, docs requirements and PR review/merge policies remain unchanged.
 
@@ -582,8 +582,7 @@ Human-led contributors may work on an unclaimed issue and submit a PR without
 prior maintainer authorization or the permission to self-assign. Check current
 Assignees, comments and open PRs; coordinate before duplicating claimed work.
 Maintainers manage assignment and handoffs. Autonomous agents operated by
-maintainers need assignment before implementation and explicit authorization to
-take each newcomer-reserved `good first issue`.
+maintainers need assignment and explicit authorization before implementation of non-reserved work; no newcomer-reserved issue may be taken or modified.
 A reviewer does not need to be an issue assignee.
 
 ## Minimum PR validation
@@ -643,3 +642,13 @@ Do not configure or depend on GitHub Projects/boards. Priority measures impact,
 and size estimates effort; neither represents work-in-progress.
 This guidance introduces no new automated merge gate and does not supersede
 this repository's design, testing, security, or release requirements.
+
+## Human-led and bounded autonomous contributions
+
+Human-only and human-directed AI-assisted contributions are equally welcome under the existing unclaimed-work path; no agent tool or tool-specific reviewer is required.
+
+`good first issue` and any newcomer-reserved task are exclusively for human-led contributors, including people who direct AI assistance. Autonomous agents (external or maintainer-operated) must never claim, comment on, edit, assign, relabel, close, implement, submit PRs for, or otherwise take over or bypass existing newcomer-reserved issues. There are no exceptions, even with specific maintainer authorization. Human maintainers manage any newcomer issue lifecycle; agents may discover and report new opportunities without taking ownership or touching existing newcomer-reserved issues.
+
+External or maintainer-operated autonomous agents may participate only on explicitly authorized, narrowly scoped, non-reserved local issues with an accountable human operator and a verified GitHub assignee. Check ownership and overlapping PRs, record acceptance criteria, affected files, non-goals and stop conditions before work, and stop when scope, permission, safety or evidence is uncertain. This is not authorization for other work, workflow privileges, merge or release. Report material agent involvement, actual checks and results, omitted checks, residual risks and the extent of human verification truthfully. No evaluation score or author/self-review replaces applicable CI, independent review or required human approval; a separate agent review may satisfy an existing independent-review requirement only where local policy permits, never a required human approval.
+
+Preserve the SQLAlchemy compiler, dialect/DB-API contracts, support matrix, real CUBRID checks where needed and existing migration/release policy. Existing local engineering, testing, security, review and release requirements remain unchanged. Record and review actual evidence from a bounded pilot before expanding autonomous participation.

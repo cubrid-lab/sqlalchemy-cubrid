@@ -29,7 +29,7 @@ See CONTRIBUTING.md#pull-request-and-commit-titles.
 
 ## Checklist
 
-- [ ] I checked existing Assignees, claims and PRs; maintainer-operated autonomous agents taking `good first issue` work have issue-specific approval and assignment. Human-led outside contributors need no preapproval or Assignee rights.
+- [ ] I checked existing Assignees, claims and PRs; autonomous agents did not claim, alter, implement or bypass any `good first issue` work; no exception. Human-led outside contributors need no preapproval or Assignee rights.
 - [ ] The linked issue has current scope, verifiable completion criteria and validation instructions; completed dependencies are not still blockers
 - [ ] I checked related open PRs and newer merged changes for overlapping scope; any superseded, parallel, or blocked work is named below (or None)
 
@@ -81,3 +81,8 @@ Live CUBRID/Alembic evidence (dialect, SQL, reflection or migration changes; CUB
      reconcile displaced open PRs when the canonical PR merges. -->
 Related PRs and precedence: None
 Unresolved decision or dependency: None
+
+## Agent involvement (if material)
+
+- Agent role and scope of human verification:
+- For an authorized autonomous task, local non-reserved issue and accountable operator:
