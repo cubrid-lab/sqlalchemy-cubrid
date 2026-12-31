@@ -1344,21 +1344,37 @@ class CubridTypeCompiler(compiler.GenericTypeCompiler):
         # The dialect-level ENUM type (and ischema reflection) land here.
         return self._render_native_enum(type_)
 
-    def visit_NUMERIC(self, type_: Any, **kw: Any) -> str:
+    @staticmethod
+    def _validate_numeric_precision_scale(type_: Any, ddl_name: str) -> None:
+        precision = type_.precision
+        scale = type_.scale
+        if precision is None:
+            if scale is not None:
+                raise CompileError(
+                    f"CUBRID {ddl_name} scale ({scale}) requires a precision; "
+                    f"specify both precision and scale, e.g. {ddl_name}(15, {scale})"
+                )
+            return
+        if precision < 1 or precision > 38:
+            raise CompileError(
+                f"CUBRID does not support {ddl_name} precision {precision}; "
+                "use a precision between 1 and 38"
+            )
+
+    def _compile_numeric(self, type_: Any, ddl_name: str) -> str:
+        self._validate_numeric_precision_scale(type_, ddl_name)
         if type_.precision is None:
-            return "NUMERIC"
+            return ddl_name
         elif type_.scale is None:
-            return f"NUMERIC({type_.precision})"
+            return f"{ddl_name}({type_.precision})"
         else:
-            return f"NUMERIC({type_.precision}, {type_.scale})"
+            return f"{ddl_name}({type_.precision}, {type_.scale})"
+
+    def visit_NUMERIC(self, type_: Any, **kw: Any) -> str:
+        return self._compile_numeric(type_, "NUMERIC")
 
     def visit_DECIMAL(self, type_: Any, **kw: Any) -> str:
-        if type_.precision is None:
-            return "DECIMAL"
-        elif type_.scale is None:
-            return f"DECIMAL({type_.precision})"
-        else:
-            return f"DECIMAL({type_.precision}, {type_.scale})"
+        return self._compile_numeric(type_, "DECIMAL")
 
     def visit_FLOAT(self, type_: Any, **kw: Any) -> str:
         if type_.precision is None:
