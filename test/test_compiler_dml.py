@@ -1302,3 +1302,108 @@ class TestMergeForeignColumnKeys847:
         stmt = stmt.when_not_matched_then_insert({self.target.c.id: 7, "name": "b"})
         compiled = stmt.compile(dialect=PyCubridDialect())
         assert [compiled.params[key] for key in compiled.positiontup] == ["a", 7, "b"]
+
+
+class TestMergeInsertShorthandByDbName1531:
+    def test_insert_shorthand_matches_target_db_name_when_python_key_differs(self):
+        from sqlalchemy_cubrid.dml import merge
+
+        local_md = MetaData()
+        src = Table(
+            "src",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20)),
+        )
+        dst = Table(
+            "dst",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20), key="attr"),
+        )
+        stmt = (
+            merge(dst)
+            .using(src)
+            .on(dst.c.id == src.c.id)
+            .when_not_matched_then_insert([src.c.id, src.c.payload])
+        )
+        sql = _norm(_compile(stmt))
+        assert "WHEN NOT MATCHED THEN INSERT (id, payload) VALUES (src.id, src.payload)" in sql
+
+    def test_insert_shorthand_prefers_physical_db_name_over_colliding_python_key(self):
+        from sqlalchemy_cubrid.dml import merge
+
+        local_md = MetaData()
+        src = Table(
+            "src",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20)),
+        )
+        dst = Table(
+            "dst",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("other", String(20), key="payload"),
+            Column("payload", String(20), key="attr"),
+        )
+        stmt = (
+            merge(dst)
+            .using(src)
+            .on(dst.c.id == src.c.id)
+            .when_not_matched_then_insert([src.c.id, src.c.payload])
+        )
+        sql = _norm(_compile(stmt))
+        assert "WHEN NOT MATCHED THEN INSERT (id, payload) VALUES (src.id, src.payload)" in sql
+        assert "other" not in sql
+
+    def test_insert_shorthand_rejects_missing_db_name_even_when_python_key_matches(self):
+        from sqlalchemy_cubrid.dml import merge
+
+        local_md = MetaData()
+        src = Table(
+            "src",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20)),
+        )
+        dst = Table(
+            "dst",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("other", String(20), key="payload"),
+        )
+        stmt = (
+            merge(dst)
+            .using(src)
+            .on(dst.c.id == src.c.id)
+            .when_not_matched_then_insert([src.c.id, src.c.payload])
+        )
+        with pytest.raises(CompileError, match="column 'payload' not found in target table"):
+            _compile(stmt)
+
+    def test_insert_shorthand_matches_aliased_target_by_db_name(self):
+        from sqlalchemy_cubrid.dml import merge
+
+        local_md = MetaData()
+        src = Table(
+            "src",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20)),
+        )
+        dst = Table(
+            "dst",
+            local_md,
+            Column("id", Integer, primary_key=True),
+            Column("payload", String(20), key="attr"),
+        )
+        tgt = dst.alias("tgt")
+        stmt = (
+            merge(tgt)
+            .using(src)
+            .on(tgt.c.id == src.c.id)
+            .when_not_matched_then_insert([src.c.id, src.c.payload])
+        )
+        sql = _norm(_compile(stmt))
+        assert "WHEN NOT MATCHED THEN INSERT (id, payload) VALUES (src.id, src.payload)" in sql

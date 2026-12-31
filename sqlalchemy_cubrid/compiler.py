@@ -846,6 +846,11 @@ class CubridCompiler(compiler.SQLCompiler):
                             f"column or the string '{name}'"
                         )
                     raise exc.CompileError(f"MERGE: column '{name}' not found in target table")
+                if by_name:
+                    for col in target_columns:
+                        if getattr(col, "name", None) == name:
+                            return col
+                    raise exc.CompileError(f"MERGE: column '{name}' not found in target table")
                 if name in target_columns:
                     return target_columns[name]
                 raise exc.CompileError(f"MERGE: column '{name}' not found in target table")
