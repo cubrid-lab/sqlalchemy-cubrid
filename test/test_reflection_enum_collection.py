@@ -192,6 +192,33 @@ def test_ambiguous_enum_output_uses_exact_catalog_values(
     assert list(coltype.enums) == expected
 
 
+def test_enum_catalog_rejects_a_gap_in_positions() -> None:
+    """A missing position would silently drop a label, so reflection must refuse it."""
+    with pytest.raises(ValueError, match="ENUM catalog order is incomplete"):
+        _reflect_catalog_type(
+            "ENUM('a', 'other')",
+            enum_rows=[("c", "a", 1), ("c", "other", 3)],
+        )
+
+
+def test_enum_catalog_rejects_a_non_string_label() -> None:
+    """A non-string label cannot be trusted as an ENUM member."""
+    with pytest.raises(ValueError, match="returned a non-string"):
+        _reflect_catalog_type(
+            "ENUM('a', 'other')",
+            enum_rows=[("c", "a", 1), ("c", 42, 2)],
+        )
+
+
+def test_enum_catalog_orders_labels_by_position() -> None:
+    """Catalog rows supplied out of order still reflect in position order."""
+    coltype = _reflect_catalog_type(
+        "ENUM('a', 'b', 'other')",
+        enum_rows=[("c", "other", 3), ("c", "a", 1), ("c", "b", 2)],
+    )
+    assert list(coltype.enums) == ["a", "b", "other"]
+
+
 @pytest.mark.parametrize("cubriddb_shape", [False, True])
 @pytest.mark.parametrize("catalog", ["_db_class", "_db_attribute", "_db_domain"])
 def test_enum_catalog_permission_denial_fails_closed(cubriddb_shape: bool, catalog: str) -> None:
