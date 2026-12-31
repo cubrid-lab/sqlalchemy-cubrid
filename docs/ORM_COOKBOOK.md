@@ -519,8 +519,16 @@ a cleanup strategy if you need temporary storage.
 
 ### 7. Identifier Case Folding
 
-CUBRID folds identifiers to **lowercase** (unlike the SQL standard which uses
-uppercase). Quoted identifiers preserve case but are rarely needed.
+CUBRID folds database object identifiers, such as table and column names, to
+**lowercase**, including quoted identifiers. Unlike PostgreSQL and Oracle,
+quoting a database object identifier does not preserve its original letter
+casing in CUBRID.
+
+This behavior does not apply to textual SQL result aliases. For example,
+`SELECT s AS "Mixed Case"` preserves `Mixed Case` as the result key.
+
+Double quotes are used for reserved words and special characters in
+identifiers, not for preserving the casing of database object names.
 
 ---
 

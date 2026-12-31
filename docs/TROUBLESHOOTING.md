@@ -854,20 +854,41 @@ NoSuchTableError: table_name
 
 ### Case Sensitivity in Table Names
 
-**CUBRID folds unquoted identifiers to lowercase.** This differs from PostgreSQL (lowercase) and Oracle (uppercase).
+**CUBRID folds database object identifiers to lowercase, including quoted identifiers.**
+This differs from PostgreSQL, which folds unquoted identifiers to lowercase
+and preserves the case of quoted identifiers, and Oracle, which folds
+unquoted identifiers to uppercase and preserves the case of quoted identifiers.
 
 ```python
-# These all refer to the same table
-conn.execute(text("CREATE TABLE MyTable (id INT)"))  # Stored as 'mytable'
-conn.execute(text("SELECT * FROM MYTABLE"))          # Finds 'mytable'
-conn.execute(text("SELECT * FROM mytable"))          # Finds 'mytable'
+# Either of these statements creates the table as 'mytable'.
+conn.execute(text("CREATE TABLE MyTable (id INT)"))
+# OR
+conn.execute(text('CREATE TABLE "MyTable" (id INT)'))
 
-# To preserve case, use double quotes
-conn.execute(text('CREATE TABLE "MyTable" (id INT)'))  # Stored as 'MyTable'
-conn.execute(text('SELECT * FROM "MyTable"'))          # Must use quotes
+# Both forms refer to the table stored as 'mytable'.
+conn.execute(text("SELECT * FROM MYTABLE"))
+conn.execute(text('SELECT * FROM "MyTable"'))
 ```
 
-The dialect's `CubridIdentifierPreparer` quotes case-sensitive names with `initial_quote = '"'`. Because CUBRID already folds unquoted names to lowercase, which matches SQLAlchemy's convention, the dialect sets `requires_name_normalize = False`.
+Double quotes are used when identifiers contain reserved words or special
+characters. They do not preserve the original letter casing of database
+object identifiers in CUBRID.
+
+Textual SQL result aliases are different: quoted aliases can preserve their
+case. For example, `SELECT s AS "Mixed Case"` returns `Mixed Case` as the
+result key.
+
+The dialect sets `requires_name_normalize = False` because CUBRID already
+folds database object identifiers to lowercase, matching SQLAlchemy's
+convention.
+
+**Schema reflection exception:** Explicitly quoted schema names are compared
+case-sensitively when determining whether a schema refers to the default
+schema. For example, if the default schema is `dba`, an explicitly quoted
+`DBA` schema name is treated as a different schema. In this case,
+`get_table_names()` returns an empty list, while object-detail reflection
+methods raise `NoSuchTableError`. An explicitly quoted `dba` matches the
+default schema.
 
 ---
 
