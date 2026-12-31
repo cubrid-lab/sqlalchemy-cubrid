@@ -240,3 +240,82 @@ class TestTraceQuery:
         last_arg = conn.execute.call_args_list[-1][0][0]
         assert hasattr(last_arg, "text")
         assert last_arg.text == "SET TRACE OFF"
+
+    def test_trace_query_show_trace_read_error_preserved_when_close_fails(self):
+        """A SHOW TRACE close failure must not mask the original read exception."""
+
+        from sqlalchemy_cubrid.trace import trace_query
+
+        read_error = RuntimeError("SHOW TRACE read failed")
+        close_error = RuntimeError("SHOW TRACE close failed")
+
+        conn = MagicMock()
+        stmt_result = MagicMock()
+        trace_result = MagicMock()
+        trace_result.fetchall.side_effect = read_error
+        trace_result.close.side_effect = close_error
+
+        call_count = [0]
+        results = [None, stmt_result, trace_result]
+
+        def side_effect(*args, **kwargs):
+            idx = call_count[0]
+            call_count[0] += 1
+            if idx == 3:  # SET TRACE OFF during the cleanup block
+                raise OSError("SET TRACE OFF failed")
+            return results[idx] if idx < len(results) else None
+
+        conn.execute = MagicMock(side_effect=side_effect)
+
+        stmt = text("SELECT * FROM users")
+        with pytest.raises(RuntimeError) as exc_info:
+            trace_query(conn, stmt)
+
+        assert exc_info.value is read_error
+        stmt_result.close.assert_called_once_with()
+        trace_result.close.assert_called_once_with()
+        set_trace_off_calls = [
+            call
+            for call in conn.execute.call_args_list
+            if hasattr(call[0][0], "text") and call[0][0].text == "SET TRACE OFF"
+        ]
+        assert len(set_trace_off_calls) == 1
+        assert conn.execute.call_args_list[-1] == set_trace_off_calls[0]
+
+    def test_trace_query_show_trace_close_failure_propagates_after_successful_fetch(self):
+        """A standalone SHOW TRACE close failure remains visible when fetch succeeds."""
+
+        from sqlalchemy_cubrid.trace import trace_query
+
+        close_error = RuntimeError("SHOW TRACE close failed")
+
+        conn = MagicMock()
+        stmt_result = MagicMock()
+        trace_result = MagicMock()
+        trace_result.fetchall.return_value = [("trace line",)]
+        trace_result.close.side_effect = close_error
+
+        call_count = [0]
+        results = [None, stmt_result, trace_result, None]
+
+        def side_effect(*args, **kwargs):
+            idx = call_count[0]
+            call_count[0] += 1
+            return results[idx] if idx < len(results) else None
+
+        conn.execute = MagicMock(side_effect=side_effect)
+
+        stmt = text("SELECT * FROM users")
+        with pytest.raises(RuntimeError) as exc_info:
+            trace_query(conn, stmt)
+
+        assert exc_info.value is close_error
+        stmt_result.close.assert_called_once_with()
+        trace_result.close.assert_called_once_with()
+        set_trace_off_calls = [
+            call
+            for call in conn.execute.call_args_list
+            if hasattr(call[0][0], "text") and call[0][0].text == "SET TRACE OFF"
+        ]
+        assert len(set_trace_off_calls) == 1
+        assert conn.execute.call_args_list[-1] == set_trace_off_calls[0]
