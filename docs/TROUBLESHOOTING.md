@@ -854,7 +854,7 @@ NoSuchTableError: table_name
 
 ### Case Sensitivity in Table Names
 
-**CUBRID folds all identifiers to lowercase, including quoted identifiers.**
+**CUBRID folds database object identifiers to lowercase, including quoted identifiers.**
 This differs from PostgreSQL, which folds unquoted identifiers to lowercase
 and preserves the case of quoted identifiers, and Oracle, which folds
 unquoted identifiers to uppercase and preserves the case of quoted identifiers.
@@ -871,10 +871,24 @@ conn.execute(text('SELECT * FROM "MyTable"'))
 ```
 
 Double quotes are used when identifiers contain reserved words or special
-characters. They do not preserve the original letter casing in CUBRID.
+characters. They do not preserve the original letter casing of database
+object identifiers in CUBRID.
+
+Textual SQL result aliases are different: quoted aliases can preserve their
+case. For example, `SELECT s AS "Mixed Case"` returns `Mixed Case` as the
+result key.
 
 The dialect sets `requires_name_normalize = False` because CUBRID already
-folds identifiers to lowercase, matching SQLAlchemy's convention.
+folds database object identifiers to lowercase, matching SQLAlchemy's
+convention.
+
+**Schema reflection exception:** Explicitly quoted schema names are compared
+case-sensitively when determining whether a schema refers to the default
+schema. For example, if the default schema is `dba`, an explicitly quoted
+`DBA` schema name is treated as a different schema. In this case,
+`get_table_names()` returns an empty list, while object-detail reflection
+methods raise `NoSuchTableError`. An explicitly quoted `dba` matches the
+default schema.
 
 ---
 
