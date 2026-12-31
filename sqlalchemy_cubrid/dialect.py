@@ -1895,11 +1895,21 @@ class CubridDialect(default.DefaultDialect):
             "NCHAR": NCHAR,
             "NCHAR VARYING": NVARCHAR,
         }
+        # A member whose required length/precision/scale is missing cannot
+        # be expressed: return None so the column warns and reflects as
+        # NullType, instead of int(None) interrupting the whole table.
+        # Never invent a default modifier for it.
         if name in string_types:
+            if precision is None:
+                return None
             return string_types[name](length=int(precision))
         if name in ("BIT", "BIT VARYING"):
+            if precision is None:
+                return None
             return BIT(length=int(precision), varying=name == "BIT VARYING")
         if name == "NUMERIC":
+            if precision is None or scale is None:
+                return None
             return NUMERIC(precision=int(precision), scale=int(scale))
         if name == "MONETARY":
             return MONETARY()

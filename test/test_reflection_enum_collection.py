@@ -282,6 +282,53 @@ def test_incomplete_or_inconsistent_typed_catalog_fails_closed(member_rows: list
     assert isinstance(coltype, NullType)
 
 
+@pytest.mark.parametrize(
+    ("raw", "member_row"),
+    [
+        ("SET OF NUMERIC", ("c", "NUMERIC", 10, None, None)),  # missing scale
+        ("SET OF NUMERIC", ("c", "NUMERIC", None, 2, None)),  # missing precision
+        ("SET OF VARCHAR", ("c", "STRING", None, None, None)),  # missing length
+        ("SET OF BIT", ("c", "BIT", None, None, None)),  # missing bit length
+        ("SET OF BIT VARYING", ("c", "VARBIT", None, None, None)),
+    ],
+    ids=["numeric-scale", "numeric-precision", "varchar-length", "bit-length", "varbit-length"],
+)
+def test_collection_member_missing_modifier_fails_closed(raw: str, member_row: Any) -> None:
+    """A member row without its required modifier warns and reflects as
+    NullType for that column; no default length is invented."""
+    with pytest.warns(sa_exc.SAWarning, match="collection type of column 'c'"):
+        coltype = _reflect_catalog_type(raw, member_rows=[member_row])
+    assert isinstance(coltype, NullType)
+
+
+def test_missing_member_modifier_does_not_break_other_columns() -> None:
+    """The malformed column falls back on its own; a valid collection column
+    in the same table still reflects with its real member type, and a valid
+    scale of zero keeps working."""
+    dialect = CubridDialect()
+    connection = MagicMock()
+
+    def execute(statement: Any, params: Any = None) -> list[Any]:
+        sql = str(statement)
+        if sql.startswith("SHOW COLUMNS IN"):
+            return [
+                ("c", "SET OF NUMERIC", "YES", "", None, ""),
+                ("d", "SET OF NUMERIC", "YES", "", None, ""),
+            ]
+        if "db_attr_setdomain_elm" in sql:
+            return [("c", "NUMERIC", 10, None, None), ("d", "NUMERIC", 10, 0, None)]
+        if "db_attribute" in sql:
+            return []
+        raise AssertionError(f"unexpected reflection query: {sql}")
+
+    connection.execute.side_effect = execute
+    with pytest.warns(sa_exc.SAWarning, match="collection type of column 'c'"):
+        columns = dialect.get_columns(connection, "t")
+    by_name = {column["name"]: column["type"] for column in columns}
+    assert isinstance(by_name["c"], NullType)
+    assert dialect.type_compiler.process(by_name["d"]) == "SET(NUMERIC(10, 0))"
+
+
 def test_object_member_preserves_target_class() -> None:
     coltype = _reflect_catalog_type(
         "SET OF OBJECT",
