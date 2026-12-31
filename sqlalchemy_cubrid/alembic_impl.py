@@ -675,11 +675,24 @@ class CubridImpl(DefaultImpl):
         sql = "".join(parts).strip()
         while sql.startswith("(") and sql.endswith(")"):
             depth = 0
-            for position, char in enumerate(sql):
-                depth += {"(": 1, ")": -1}.get(char, 0)
-                if depth == 0:
-                    break
-            if position != len(sql) - 1:
+            position = 0
+            while position < len(sql):
+                char = sql[position]
+                if char == "'":
+                    position += 1
+                    while position < len(sql):
+                        if sql[position] == "'" and sql[position + 1 : position + 2] == "'":
+                            position += 2
+                            continue
+                        if sql[position] == "'":
+                            break
+                        position += 1
+                else:
+                    depth += {"(": 1, ")": -1}.get(char, 0)
+                    if depth == 0:
+                        break
+                position += 1
+            if depth != 0 or position != len(sql) - 1:
                 break
             sql = sql[1:-1]
         return sql

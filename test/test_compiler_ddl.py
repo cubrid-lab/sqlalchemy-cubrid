@@ -511,6 +511,28 @@ class TestIndexDialectOptions869:
         with pytest.raises(CompileError, match="positive integer"):
             self._ddl(sa.Index("i10", self._t.c.a, cubrid_length={"a": value}))
 
+    @pytest.mark.parametrize(
+        "length",
+        [{1: 0}, {"1": 5, 1: 0}],
+        ids=["non-string-key", "mixed-string-and-int-keys"],
+    )
+    def test_invalid_mapping_non_string_key_raises_compile_error(self, length):
+        # The diagnostic must name cubrid_length and the offending entry
+        # itself, never leak a KeyError from looking the key up again.
+        with pytest.raises(CompileError, match="cubrid_length") as excinfo:
+            self._ddl(sa.Index("i11", self._t.c.a, cubrid_length=length))
+        assert "got 0 for 1" in str(excinfo.value)
+
+    def test_invalid_mapping_column_key_raises_compile_error(self):
+        with pytest.raises(CompileError, match="cubrid_length") as excinfo:
+            self._ddl(sa.Index("i12", self._t.c.a, cubrid_length={self._t.c.a: None}))
+        assert "got None for" in str(excinfo.value)
+
+    def test_invalid_mapping_multiple_entries_are_deterministic(self):
+        with pytest.raises(CompileError, match="cubrid_length") as excinfo:
+            self._ddl(sa.Index("i13", self._t.c.a, cubrid_length={"b": 0, 2: -1, "a": None}))
+        assert "got -1, None, 0 for 2, a, b" in str(excinfo.value)
+
     @pytest.mark.parametrize("length", [0, -1, "5", 2.5])
     def test_invalid_length_raises(self, length):
         with pytest.raises(CompileError, match="cubrid_length"):

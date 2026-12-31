@@ -91,10 +91,22 @@ def trace_query(
         stmt_result.close()
 
         result = connection.execute(text("SHOW TRACE"))
+        read_error: BaseException | None = None
         try:
             rows = result.fetchall()
+        except BaseException as exc:
+            read_error = exc
+            raise
         finally:
-            result.close()
+            try:
+                result.close()
+            except Exception as close_exc:  # noqa: BLE001 - must not mask read error
+                if read_error is None:
+                    raise
+                _logger.debug(
+                    "Failed to close CUBRID trace result during cleanup: %s",
+                    close_exc,
+                )
 
         trace_output: list[str] = []
         for row in rows:

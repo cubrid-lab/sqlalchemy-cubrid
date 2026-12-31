@@ -1232,13 +1232,27 @@ class CubridDDLCompiler(compiler.DDLCompiler):
                 for expr in index.expressions
                 if isinstance(getattr(expr, "element", expr), elements.ColumnClause)
             }
+            # Keep each key with its own value: sorting stringified keys and
+            # then indexing the mapping with them leaks a KeyError for a
+            # non-string key (or reads another entry's value) before the
+            # CompileError below is built.
             invalid = sorted(
-                str(key) for key, value in length.items() if type(value) is not int or value < 1
+                (
+                    (key, value)
+                    for key, value in length.items()
+                    if type(value) is not int or value < 1
+                ),
+                key=lambda item: (str(item[0]), repr(item[0])),
             )
             if invalid:
                 raise CompileError(
                     "cubrid_length needs a positive integer per column key; got %s for %s"
-                    % (", ".join(repr(length[key]) for key in invalid), ", ".join(invalid))
+                    % (
+                        ", ".join(repr(value) for _key, value in invalid),
+                        ", ".join(
+                            key if isinstance(key, str) else repr(key) for key, _value in invalid
+                        ),
+                    )
                 )
             unknown = sorted(str(key) for key in length if key not in plain)
             if unknown:
