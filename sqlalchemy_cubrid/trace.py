@@ -93,8 +93,19 @@ def trace_query(
         result = connection.execute(text("SHOW TRACE"))
         try:
             rows = result.fetchall()
-        finally:
-            result.close()
+        except BaseException:
+            # A failing close must not replace the read error the caller needs
+            # to see; the handle is still released, best effort, and the outer
+            # finally keeps SET TRACE OFF best effort as well.
+            try:
+                result.close()
+            except Exception as exc:  # noqa: BLE001 - the read error is what the caller gets
+                _logger.debug(
+                    "Failed to close the CUBRID trace result after a read error: %s",
+                    exc,
+                )
+            raise
+        result.close()
 
         trace_output: list[str] = []
         for row in rows:

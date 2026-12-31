@@ -240,3 +240,74 @@ class TestTraceQuery:
         last_arg = conn.execute.call_args_list[-1][0][0]
         assert hasattr(last_arg, "text")
         assert last_arg.text == "SET TRACE OFF"
+
+    def test_trace_query_keeps_the_read_error_when_the_close_also_fails(self):
+        """A failing close must not replace the SHOW TRACE read error."""
+
+        from sqlalchemy_cubrid.trace import trace_query
+
+        class TraceReadError(RuntimeError):
+            pass
+
+        read_error = TraceReadError("SHOW TRACE read failed")
+        conn = MagicMock()
+        stmt_result = MagicMock()
+        trace_result = MagicMock()
+        trace_result.fetchall.side_effect = read_error
+        trace_result.close.side_effect = OSError("SHOW TRACE close failed")
+
+        call_count = [0]
+        results = [None, stmt_result, trace_result]
+
+        def side_effect(*args, **kwargs):
+            idx = call_count[0]
+            call_count[0] += 1
+            if idx == 3:  # SET TRACE OFF during the cleanup block
+                raise OSError("SET TRACE OFF failed")
+            return results[idx] if idx < len(results) else None
+
+        conn.execute = MagicMock(side_effect=side_effect)
+
+        with pytest.raises(TraceReadError) as raised:
+            trace_query(conn, text("SELECT * FROM users"))
+
+        # The caller gets the read error itself, not the close failure that
+        # followed it, and not the SET TRACE OFF failure after that.
+        assert raised.value is read_error
+
+        # Each handle is released once, then SET TRACE OFF is attempted once.
+        stmt_result.close.assert_called_once_with()
+        trace_result.close.assert_called_once_with()
+        executed = [call[0][0] for call in conn.execute.call_args_list]
+        set_trace_off = [stmt for stmt in executed if getattr(stmt, "text", "") == "SET TRACE OFF"]
+        assert len(set_trace_off) == 1
+        assert executed[-1] is set_trace_off[0]
+
+    def test_trace_query_reports_a_close_failure_when_the_read_succeeded(self):
+        """With no read error there is nothing to protect, so the close failure reaches the caller."""
+
+        from sqlalchemy_cubrid.trace import trace_query
+
+        conn = MagicMock()
+        stmt_result = MagicMock()
+        trace_result = MagicMock()
+        trace_result.fetchall.return_value = [("Trace line 1",)]
+        trace_result.close.side_effect = OSError("SHOW TRACE close failed")
+
+        call_count = [0]
+        results = [None, stmt_result, trace_result]
+
+        def side_effect(*args, **kwargs):
+            idx = call_count[0]
+            call_count[0] += 1
+            return results[idx] if idx < len(results) else None
+
+        conn.execute = MagicMock(side_effect=side_effect)
+
+        with pytest.raises(OSError, match="SHOW TRACE close failed"):
+            trace_query(conn, text("SELECT 1"))
+
+        stmt_result.close.assert_called_once_with()
+        trace_result.close.assert_called_once_with()
+        last_arg = conn.execute.call_args_list[-1][0][0]
+        assert getattr(last_arg, "text", "") == "SET TRACE OFF"
