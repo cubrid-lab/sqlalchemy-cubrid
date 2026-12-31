@@ -1265,12 +1265,37 @@ class TestCompareIndexShapes869:
             ("a  DESC", "a desc"),
             ("adesc", "adesc"),
             ("x in (1, 2)", "x in(1,2)"),
+            ("(a = ')')", "a=')'"),
+            ("(a = '(')", "a='('"),
+            ("((a = 'it''s )'))", "a='it''s )'"),
+            ("((T.A = 'It''s )'))", "a='It''s )'"),
+            ("(a = ')') OR (b = '(')", "(a=')')or(b='(')"),
+            ("(a = '(') OR (b = ')')", "(a='(')or(b=')')"),
         ],
     )
     def test_normalize_index_sql(self, sql, expected):
         from sqlalchemy_cubrid.alembic_impl import CubridImpl
 
         assert CubridImpl._normalize_index_sql(sql, "t") == expected
+
+    @pytest.mark.parametrize(
+        ("model_where", "reflected_where", "expect_equal"),
+        [
+            ("a = ')'", "(a = ')')", True),
+            ("a = 'it''s )'", "((a = 'it''s )'))", True),
+            ("a = '('", "(a = '(')", True),
+            ("a = ')'", "(a = '(')", False),
+            ("a = 'AbC)'", "(a = 'abc)')", False),
+        ],
+    )
+    def test_quoted_parentheses_in_where_filter_comparison(
+        self, model_where, reflected_where, expect_equal
+    ):
+        model, reflected = self._pair()
+        m_index = sa.Index("ix", model.c.a, _table=model, cubrid_where=model_where)
+        r_index = sa.Index("ix", reflected.c.a, _table=reflected, cubrid_where=reflected_where)
+        result = self._impl().compare_indexes(m_index, r_index)
+        assert result.is_equal is expect_equal
 
     def test_string_literal_change_is_different(self):
         model, reflected = self._pair()
