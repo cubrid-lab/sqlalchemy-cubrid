@@ -519,8 +519,10 @@ a cleanup strategy if you need temporary storage.
 
 ### 7. Identifier Case Folding
 
-CUBRID folds identifiers to **lowercase** (unlike the SQL standard which uses
-uppercase). Quoted identifiers preserve case but are rarely needed.
+CUBRID folds all identifiers to **lowercase**, including quoted identifiers.
+Unlike PostgreSQL and Oracle, quoting an identifier does not preserve its
+original letter casing in CUBRID. Double quotes are used for reserved words
+and special characters, not for preserving case.
 
 ---
 

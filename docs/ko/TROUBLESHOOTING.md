@@ -850,20 +850,28 @@ NoSuchTableError: table_name
 
 ### 테이블 이름의 대소문자 구분
 
-**CUBRID는 인용되지 않은 식별자를 소문자로 폴딩합니다.** 이것은 PostgreSQL(소문자)과 Oracle(대문자)과 다릅니다.
+**CUBRID는 인용된 식별자를 포함한 모든 식별자를 소문자로 폴딩합니다.**
+이는 인용되지 않은 식별자를 소문자로 폴딩하고 인용된 식별자의
+대소문자를 보존하는 PostgreSQL, 그리고 인용되지 않은 식별자를
+대문자로 폴딩하고 인용된 식별자의 대소문자를 보존하는 Oracle과 다릅니다.
 
 ```python
-# 전부 같은 테이블을 가리킴
-conn.execute(text("CREATE TABLE MyTable (id INT)"))  # 'mytable'로 저장
-conn.execute(text("SELECT * FROM MYTABLE"))          # 'mytable' 발견
-conn.execute(text("SELECT * FROM mytable"))          # 'mytable' 발견
+# 다음 두 문장은 모두 테이블을 'mytable'로 생성합니다.
+conn.execute(text("CREATE TABLE MyTable (id INT)"))
+# 또는
+conn.execute(text('CREATE TABLE "MyTable" (id INT)'))
 
-# 대소문자를 보존하려면 큰따옴표 사용
-conn.execute(text('CREATE TABLE "MyTable" (id INT)'))  # 'MyTable'로 저장
-conn.execute(text('SELECT * FROM "MyTable"'))          # 반드시 인용 필요
+# 두 가지 방식 모두 'mytable'로 저장된 테이블을 참조합니다.
+conn.execute(text("SELECT * FROM MYTABLE"))
+conn.execute(text('SELECT * FROM "MyTable"'))
 ```
 
-방언의 `CubridIdentifierPreparer`는 `initial_quote = '"'`로 대소문자를 구분하는 이름을 인용합니다. CUBRID는 인용되지 않은 이름을 이미 소문자로 폴딩하며 이는 SQLAlchemy의 규칙과 일치하므로, 방언은 `requires_name_normalize = False`로 설정합니다.
+큰따옴표는 예약어나 특수 문자가 포함된 식별자를 사용할 때 사용합니다.
+CUBRID에서는 큰따옴표를 사용해도 원래의 대소문자가 보존되지 않습니다.
+
+CUBRID는 인용된 식별자를 포함한 모든 식별자를 이미 소문자로 폴딩하며,
+이는 SQLAlchemy의 규칙과 일치하므로 방언은
+`requires_name_normalize = False`로 설정합니다.
 
 ---
 
