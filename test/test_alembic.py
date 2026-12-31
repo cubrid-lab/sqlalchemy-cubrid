@@ -83,6 +83,103 @@ def test_unique_index_offline_mock_connection_raises_compile_error():
         impl.create_index(index)
 
 
+class _FakeForeignKeyInspector:
+    def __init__(self, fks: list[dict[str, Any]]):
+        self.fks = fks
+        self.calls: list[tuple[str, Any]] = []
+
+    def get_foreign_keys(self, table_name: str, schema: Any = None) -> list[dict[str, Any]]:
+        self.calls.append((table_name, schema))
+        return self.fks
+
+
+def _unique_index_impl(
+    monkeypatch: pytest.MonkeyPatch, fks: list[dict[str, Any]], *, unique: bool = True
+):
+    from alembic.ddl.impl import DefaultImpl
+    from sqlalchemy_cubrid.alembic_impl import CubridImpl
+
+    insp = _FakeForeignKeyInspector(fks)
+    monkeypatch.setattr(sa, "inspect", lambda connection: insp)
+    emitted: list[Any] = []
+    monkeypatch.setattr(
+        DefaultImpl, "_exec", lambda self, element, *a, **k: emitted.append(element)
+    )
+    impl = object.__new__(CubridImpl)
+    impl.connection = object()
+    impl.as_sql = False
+    return impl, insp, emitted
+
+
+@pytest.mark.parametrize(
+    ("columns", "fks", "hint"),
+    [
+        (
+            ["parent_id"],
+            [{"constrained_columns": ["parent_id"]}],
+            "Declare the column with unique=True",
+        ),
+        (
+            ["parent_id", "tenant_id"],
+            [{"constrained_columns": ["parent_id", "tenant_id"]}],
+            r"Use a table-level UniqueConstraint\(parent_id, tenant_id\)",
+        ),
+    ],
+    ids=["single-column-fk", "multi-column-fk"],
+)
+def test_unique_index_on_fk_columns_raises_with_hint(
+    monkeypatch: pytest.MonkeyPatch, columns: list[str], fks: list[dict[str, Any]], hint: str
+) -> None:
+    impl, insp, emitted = _unique_index_impl(monkeypatch, fks)
+    table = sa.Table("child", sa.MetaData(), *(sa.Column(c, sa.Integer) for c in columns))
+    index = sa.Index("ux_child_fk", *(table.c[c] for c in columns), unique=True)
+
+    with pytest.raises(sa.exc.CompileError, match=hint):
+        impl.create_index(index)
+    assert insp.calls == [("child", None)]
+    assert emitted == []
+
+
+@pytest.mark.parametrize(
+    ("index_columns", "fk_columns"),
+    [
+        (["parent_id"], ["other_id"]),
+        (["parent_id", "tenant_id"], ["tenant_id", "parent_id"]),
+    ],
+    ids=["other-columns", "reordered-columns"],
+)
+def test_unique_index_on_non_matching_fk_passes_through(
+    monkeypatch: pytest.MonkeyPatch, index_columns: list[str], fk_columns: list[str]
+) -> None:
+    impl, insp, emitted = _unique_index_impl(monkeypatch, [{"constrained_columns": fk_columns}])
+    all_columns = sorted(set(index_columns) | set(fk_columns))
+    table = sa.Table("child", sa.MetaData(), *(sa.Column(c, sa.Integer) for c in all_columns))
+    index = sa.Index("ux_child", *(table.c[c] for c in index_columns), unique=True)
+
+    impl.create_index(index)
+    assert insp.calls == [("child", None)]
+    assert len(emitted) == 1
+    assert isinstance(emitted[0], sa.schema.CreateIndex)
+    assert emitted[0].element is index
+
+
+def test_non_unique_index_does_not_inspect_foreign_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    impl, insp, emitted = _unique_index_impl(monkeypatch, [])
+    monkeypatch.setattr(
+        sa,
+        "inspect",
+        lambda connection: pytest.fail("non-unique index must not inspect foreign keys"),
+    )
+    table = sa.Table("child", sa.MetaData(), sa.Column("parent_id", sa.Integer))
+    index = sa.Index("ix_child_parent", table.c.parent_id, unique=False)
+
+    impl.create_index(index)
+    assert insp.calls == []
+    assert len(emitted) == 1
+    assert isinstance(emitted[0], sa.schema.CreateIndex)
+    assert emitted[0].element is index
+
+
 def test_unique_create_index_in_offline_migration_raises_compile_error():
     """#861: ``alembic upgrade --sql`` gets the documented CompileError."""
     import io
