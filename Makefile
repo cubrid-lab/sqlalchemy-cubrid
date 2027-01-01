@@ -201,9 +201,11 @@ docker-up: ## Start the local CUBRID test database (broker on 127.0.0.1:CUBRID_T
 	$(CUBRID_PORT_WARNING)$(DOCKER_UP_PORT_ENV)docker compose up -d
 	@echo "CUBRID container starting on $$(docker compose port cubrid 33000 2>/dev/null || echo 'the configured port')... Use 'docker compose logs -f' to monitor."
 
-CSQL = $(DOCKER_UP_PORT_ENV)docker compose exec -T cubrid csql -u dba testdb
-# $(value) passes SQL on as typed; otherwise Make would expand a "$" in the statement.
+CSQL = $(DOCKER_UP_PORT_ENV)docker compose exec -T --user cubrid cubrid csql -u dba testdb
+# Pass SQL on as typed: without $(value) and unexport, Make would expand "$(...)" in the
+# statement and could run it as a command on this machine.
 export LAB_SQL = $(value SQL)
+unexport SQL
 
 try: ## Start CUBRID in Docker, wait until it answers and run a first query
 	$(CUBRID_PORT_WARNING)$(DOCKER_UP_PORT_ENV)docker compose up -d --wait
@@ -213,7 +215,7 @@ csql: ## Open CUBRID's own SQL shell, or run one statement with SQL="..."
 ifdef SQL
 	@$(CSQL) -c "$$LAB_SQL"
 else
-	@$(DOCKER_UP_PORT_ENV)docker compose exec cubrid csql -u dba testdb
+	@$(DOCKER_UP_PORT_ENV)docker compose exec --user cubrid cubrid csql -u dba testdb
 endif
 
 docker-down: ## Stop and remove the local CUBRID container and network; keeps the test data volumes

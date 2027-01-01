@@ -69,6 +69,7 @@ make docker-down                     # stop it and keep the data
 ```
 
 If port 33000 is taken, add `CUBRID_TEST_PORT=33522`, or any free port, to each command.
+Tests and examples that connect to this server need the same port in their own setting.
 The database is `testdb`, the user is `dba` and the password is empty.
 
 ## Development Setup
