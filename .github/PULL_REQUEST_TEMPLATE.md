@@ -26,8 +26,8 @@ reflection or Alembic changes, add the live result with the CUBRID and SQLAlchem
 
 -
 
-<!-- No docs change needed? Outside this comment, add the line "Docs: not needed - " followed by
-your reason, or request the maintainer-managed `docs-not-needed` label. -->
+<!-- No docs change needed? Below this comment, add the line "Docs: not needed - " followed by your
+reason, not as a list item, or request the maintainer-managed `docs-not-needed` label. -->
 
 ## Related issues
 
