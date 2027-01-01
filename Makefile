@@ -1,4 +1,4 @@
-.PHONY: help install doctor check-tool-versions lint format-check format typecheck security check-docs-reason check agent-eval-check verify test test-fast test-repo test-offline test-all integration integration-local docker-up docker-down docker-clean docker-fix-db-host clean clean-all release-check
+.PHONY: help install doctor check-tool-versions lint format-check format typecheck security check-docs-reason check agent-eval-check verify test test-fast test-repo test-offline test-all integration integration-local docker-up try csql docker-down docker-clean docker-fix-db-host clean clean-all release-check
 
 # Every tool runs through the same interpreter, and each can be overridden from the
 # command line or the environment, e.g. `make check PYTHON=.venv/bin/python`.
@@ -200,6 +200,21 @@ integration-local: ## Run integration tests against an already-running CUBRID (s
 docker-up: ## Start the local CUBRID test database (broker on 127.0.0.1:CUBRID_TEST_PORT, else .env, else 33000)
 	$(CUBRID_PORT_WARNING)$(DOCKER_UP_PORT_ENV)docker compose up -d
 	@echo "CUBRID container starting on $$(docker compose port cubrid 33000 2>/dev/null || echo 'the configured port')... Use 'docker compose logs -f' to monitor."
+
+CSQL = $(DOCKER_UP_PORT_ENV)docker compose exec -T cubrid csql -u dba testdb
+# $(value) passes SQL on as typed; otherwise Make would expand a "$" in the statement.
+export LAB_SQL = $(value SQL)
+
+try: ## Start CUBRID in Docker, wait until it answers and run a first query
+	$(CUBRID_PORT_WARNING)$(DOCKER_UP_PORT_ENV)docker compose up -d --wait
+	@$(CSQL) -c "SELECT VERSION()"
+
+csql: ## Open CUBRID's own SQL shell, or run one statement with SQL="..."
+ifdef SQL
+	@$(CSQL) -c "$$LAB_SQL"
+else
+	@$(DOCKER_UP_PORT_ENV)docker compose exec cubrid csql -u dba testdb
+endif
 
 docker-down: ## Stop and remove the local CUBRID container and network; keeps the test data volumes
 	docker compose down
