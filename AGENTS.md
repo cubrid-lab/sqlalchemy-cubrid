@@ -161,7 +161,7 @@ Show a draft instead of filing when the person has not said yes, when you could 
 Someone other than the finder should do this: another person, or an agent in a new session.
 
 1. **Use only what the issue says.** Run its reproduction on fresh tables. If you need a step that is not written there, note it.
-2. **Find where it goes wrong.** Print the SQL that the dialect sends, then run it with the driver alone and with `make csql`. The first place where the result is wrong shows whether the cause is the dialect, the driver or the server.
+2. **Find where it goes wrong.** Print the SQL and parameters that the dialect sends. If they do not match the intended operation, the cause is the dialect. If they do, run them with the driver alone and with `make csql`. If those results are right, look at how the dialect converts or reflects them. First check that the script and `make csql` use the same server and database: `make csql` ignores settings such as `CUBRID_TEST_URL`.
 3. **Check what is expected.** Compare with this repository's documentation and with a supported CUBRID version. A documented limit is not a bug.
 4. **Give one result:** reproduced, not reproduced, or not enough information, with the evidence below. Comment on the issue only if the person agreed. For an existing `good first issue`, give the result to the person instead.
 
@@ -180,15 +180,29 @@ Give the commit, the exact commands, the output of `SELECT VERSION()`, the packa
 
 ### A separate server for checking
 
-Use this for another CUBRID version or a clean database. It has its own containers, port and data, so the person's database is not touched. Never open existing data with another CUBRID version.
+Use this for another CUBRID version or a clean database, so that the person's database is not touched. Never open existing data with another CUBRID version.
+
+First check that the name is free. Both commands must print nothing. If they print something, or port 33114 is taken, use another name and port in every command below; that server may belong to someone else.
+
+```bash
+docker ps -aq --filter label=com.docker.compose.project=sqlalchemy-cubrid-verify
+docker volume ls -q --filter label=com.docker.compose.project=sqlalchemy-cubrid-verify
+```
+
+Start it, and repeat the settings on every command:
 
 ```bash
 make try COMPOSE_PROJECT_NAME=sqlalchemy-cubrid-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4
 make csql COMPOSE_PROJECT_NAME=sqlalchemy-cubrid-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4 SQL="SELECT VERSION()"
-docker compose -p sqlalchemy-cubrid-verify down -v    # deletes only this separate server and its data
 ```
 
-Repeat the settings on every command, and connect your script to port 33114.
+For scripts and tests, set the whole connection, because a value left in the shell can point to another server: `CUBRID_TEST_URL=cubrid+pycubrid://dba@127.0.0.1:33114/testdb`, with `CUBRID_TEST_AURL` unset.
+
+When all checks are done, remove the server that you started, and only that one. This deletes its data:
+
+```bash
+docker compose -p sqlalchemy-cubrid-verify down -v
+```
 
 ## Code Conventions
 
