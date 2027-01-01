@@ -34,7 +34,7 @@ Key invariants:
   version that was not merged through a release PR.
 - A GitHub Release title is exactly its tag `vX.Y.Z`, drafts included. Release
   notes use the standard `###` sections. Both rules, and the handling of stale
-  drafts, are in the "GitHub Release Policy" section of [`AGENTS.md`](AGENTS.md).
+  drafts, are in the "GitHub Release Policy" section of the [release guide](docs/agents/release.md#github-release-policy).
 
 ## Which state a version is in
 
