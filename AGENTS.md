@@ -120,12 +120,13 @@ make docker-clean                             # Stop and delete the test data vo
 Before you change SQL compilation, types, reflection or transactions, reproduce the current behavior on a real server. Run the same thing again after the change.
 
 ```bash
-make docker-up
-until docker compose exec -T cubrid csql -u dba testdb -c "SELECT VERSION()"; do sleep 2; done
+make docker-up &&
+  for _ in $(seq 60); do docker compose exec -T cubrid csql -u dba testdb -c "SELECT VERSION()" && break; sleep 5; done
 ```
 
-The second command waits until CUBRID answers. Use `csql` the same way to run the SQL that the dialect generates, or reproduce with a short SQLAlchemy script.
+The loop waits up to five minutes. If no version appears, or Docker reports that the name or port is taken, stop and report it; do not test another server. Reproduce with a short SQLAlchemy script, and use `csql` to look at the generated SQL and the data.
 
+- Start both runs from the same data: use tables of your own, and recreate them in between.
 - Show the person you work with the command, the CUBRID version and both results, and suggest that they run it themselves.
 - If Docker is not available, say that this was not run. Offline tests do not replace it.
 - Changes to documentation only do not need it.
