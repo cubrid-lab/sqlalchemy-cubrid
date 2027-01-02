@@ -49,6 +49,64 @@ class TestTypeCompilation:
         result = self._compile_type(NUMERIC(precision=10, scale=2))
         assert result == "NUMERIC(10, 2)"
 
+    @pytest.mark.parametrize(
+        ("type_", "expected"),
+        [
+            pytest.param(sa.Numeric(), "NUMERIC", id="sa.Numeric()"),
+            pytest.param(sa.Numeric(10), "NUMERIC(10)", id="sa.Numeric(10)"),
+            pytest.param(sa.Numeric(10, 2), "NUMERIC(10, 2)", id="sa.Numeric(10,2)"),
+            pytest.param(sa.Numeric(1), "NUMERIC(1)", id="sa.Numeric(1)"),
+            pytest.param(sa.Numeric(38), "NUMERIC(38)", id="sa.Numeric(38)"),
+            pytest.param(sa.DECIMAL(), "DECIMAL", id="sa.DECIMAL()"),
+            pytest.param(sa.DECIMAL(1), "DECIMAL(1)", id="sa.DECIMAL(1)"),
+            pytest.param(sa.DECIMAL(38), "DECIMAL(38)", id="sa.DECIMAL(38)"),
+            pytest.param(sa.DECIMAL(10, 2), "DECIMAL(10, 2)", id="sa.DECIMAL(10,2)"),
+            pytest.param(cubrid_types.NUMERIC(precision=1), "NUMERIC(1)", id="cubrid.NUMERIC(1)"),
+            pytest.param(
+                cubrid_types.NUMERIC(precision=38), "NUMERIC(38)", id="cubrid.NUMERIC(38)"
+            ),
+            pytest.param(cubrid_types.DECIMAL(precision=1), "DECIMAL(1)", id="cubrid.DECIMAL(1)"),
+            pytest.param(
+                cubrid_types.DECIMAL(precision=38), "DECIMAL(38)", id="cubrid.DECIMAL(38)"
+            ),
+        ],
+    )
+    def test_numeric_decimal_valid_precision_bounds(self, type_, expected):
+        assert self._compile_type(type_) == expected
+
+    @pytest.mark.parametrize(
+        ("type_", "ddl_name"),
+        [
+            pytest.param(sa.Numeric(0), "NUMERIC", id="sa.Numeric(0)"),
+            pytest.param(sa.Numeric(-1), "NUMERIC", id="sa.Numeric(-1)"),
+            pytest.param(sa.Numeric(39), "NUMERIC", id="sa.Numeric(39)"),
+            pytest.param(sa.Numeric(50, 2), "NUMERIC", id="sa.Numeric(50,2)"),
+            pytest.param(sa.DECIMAL(0), "DECIMAL", id="sa.DECIMAL(0)"),
+            pytest.param(sa.DECIMAL(-1), "DECIMAL", id="sa.DECIMAL(-1)"),
+            pytest.param(sa.DECIMAL(39), "DECIMAL", id="sa.DECIMAL(39)"),
+            pytest.param(cubrid_types.NUMERIC(precision=0), "NUMERIC", id="cubrid.NUMERIC(0)"),
+            pytest.param(cubrid_types.NUMERIC(precision=39), "NUMERIC", id="cubrid.NUMERIC(39)"),
+            pytest.param(cubrid_types.DECIMAL(precision=0), "DECIMAL", id="cubrid.DECIMAL(0)"),
+            pytest.param(cubrid_types.DECIMAL(precision=39), "DECIMAL", id="cubrid.DECIMAL(39)"),
+        ],
+    )
+    def test_numeric_decimal_invalid_precision_raises(self, type_, ddl_name):
+        with pytest.raises(CompileError, match=rf"{ddl_name}.*1 and 38"):
+            self._compile_type(type_)
+
+    @pytest.mark.parametrize(
+        ("type_", "ddl_name"),
+        [
+            pytest.param(sa.Numeric(scale=2), "NUMERIC", id="sa.Numeric(scale=2)"),
+            pytest.param(sa.DECIMAL(scale=2), "DECIMAL", id="sa.DECIMAL(scale=2)"),
+            pytest.param(cubrid_types.NUMERIC(scale=2), "NUMERIC", id="cubrid.NUMERIC(scale=2)"),
+            pytest.param(cubrid_types.DECIMAL(scale=2), "DECIMAL", id="cubrid.DECIMAL(scale=2)"),
+        ],
+    )
+    def test_numeric_decimal_scale_without_precision_raises(self, type_, ddl_name):
+        with pytest.raises(CompileError, match=rf"{ddl_name}.*precision and scale"):
+            self._compile_type(type_)
+
     def test_varchar_with_length(self):
         from sqlalchemy_cubrid.types import VARCHAR
 
