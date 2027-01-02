@@ -14,6 +14,10 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ## [Unreleased]
 
+## [1.12.6] - 2026-12-29
+
+The ORM and Alembic guides clarify setup and migration checks. Contributors can run async integration tests with additional CUBRIDdb URL forms. Runtime dialect behavior is unchanged.
+
 ### Fixed
 
 - **Alembic filtered indexes** — autogenerate no longer reports an unchanged index as different when its filter has a parenthesis inside a quoted value ([#1541](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1541)) by @weiyijie24.
@@ -25,10 +29,11 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 
 ### Documentation
 
-- **Alembic safety check** — the guide says to save the advisory script in your own project; the package never installed the `scripts/` path it named before ([#1429](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1429)) by @yeongseon.
-- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1450](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1450)) by @Kareenashinde15.
-- **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1495](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1495)) by @Riyanshverma.
-- **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1373](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1373)) by @Riyanshverma.
+- **Alembic safety check** — the guide says to save the advisory script in your own project; the package never installed the `scripts/` path it named before ([#1516](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1516)) by @yeongseon.
+- **MERGE sample** — add a standalone example demonstrating matched-row updates and unmatched-row inserts ([#1502](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1502)) by @Kareenashinde15.
+- **Server and dialect capabilities** — Clarified SERIAL, collection SEQUENCE, generated keys, and the dialect's schema reflection scope ([#1507](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1507)) by @Riyanshverma.
+- **ORM cookbook** — Clarified the prerequisites for its reference snippets and linked the runnable First Connection lessons ([#1501](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1501)) by @Riyanshverma.
+- **Contributor guidance** — the contribution guide links to the organization’s PR review standard ([#1498](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1498)) by @yeongseon.
 
 ## [1.12.5] - 2026-12-06
 
