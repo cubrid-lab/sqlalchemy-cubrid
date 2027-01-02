@@ -20,6 +20,7 @@ Core SQLAlchemy/database semantics and PATCH compatibility remain protected.
 - **Contributor scripts** — the async integration tests also run when `CUBRID_TEST_URL` names CUBRIDdb as `cubrid+cubriddb://` or `cubrid+cubrid://`; they use pycubrid on the same server ([#1515](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1515)) by @yeongseon.
 - **Contributor scripts** — escape pipes, backtick fences, and line breaks in `scripts/report_driver_versions.py` Markdown summary tables ([#1523](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1523)) by @achrafmarmoul-oss.
 - **Prefix indexes** — an invalid `cubrid_length` mapping with a non-string key raises `CompileError` that names the entry, instead of `KeyError` ([#1538](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1538)) by @Saksham576.
+- **Numeric DDL compilation** — `Numeric(scale=2)` (scale without precision) and out-of-range precision/scale values such as `Numeric(50, 2)` now raise `CompileError` at compile time; specifying `scale` requires specifying `precision` too ([#1555](https://github.com/cubrid-lab/sqlalchemy-cubrid/issues/1555), [#1575](https://github.com/cubrid-lab/sqlalchemy-cubrid/pull/1575)) by @Beni300.
 
 ### Documentation
 
